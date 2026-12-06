@@ -1,11 +1,11 @@
 import { ArrowDownRight, Download } from "lucide-react";
-import { Marquee } from "@/components/motion/marquee";
 import { Reveal } from "@/components/motion/reveal";
+import { ScrollMarquee } from "@/components/motion/scroll-marquee";
 import { SplitHeading } from "@/components/motion/split-heading";
 import { profile } from "@/content/profile";
 import { HeroPortrait } from "./hero-portrait";
 
-const TICKER = Array.from({ length: 4 });
+const TICKER = Array.from({ length: 2 });
 
 export function Hero() {
   const { hero } = profile;
@@ -14,7 +14,7 @@ export function Hero() {
       id="top"
       className="relative flex min-h-screen flex-col justify-between pt-32"
     >
-      <div className="mx-auto grid w-full max-w-[1400px] flex-1 items-center gap-10 px-6 sm:px-10 lg:grid-cols-[1fr_minmax(300px,420px)_1fr] lg:gap-12">
+      <div className="mx-auto grid w-full max-w-[1400px] flex-1 items-center gap-10 px-6 sm:px-10 lg:grid-cols-[1fr_minmax(240px,340px)_1fr] lg:gap-12">
         <div className="order-2 lg:order-1 lg:text-right">
           <Reveal
             onLoad
@@ -42,7 +42,7 @@ export function Hero() {
         <Reveal
           onLoad
           delay={0.2}
-          className="order-1 mx-auto w-full max-w-[300px] sm:max-w-[380px] lg:order-2 lg:max-w-[420px]"
+          className="order-1 mx-auto w-full max-w-[240px] sm:max-w-[300px] lg:order-2 lg:max-w-[340px]"
         >
           <HeroPortrait />
         </Reveal>
@@ -76,18 +76,21 @@ export function Hero() {
         </div>
       </div>
 
-      <Marquee className="mt-16 border-y border-rule py-5" duration={36}>
+      <ScrollMarquee className="mt-8 pb-4 select-none">
         {TICKER.map((_, i) => (
           <span
             key={i}
-            className="text-[clamp(28px,4.5vw,60px)] font-semibold tracking-[-0.04em] whitespace-nowrap"
+            aria-hidden
+            className="pr-[0.3em] text-[clamp(64px,13vw,210px)] leading-[1.05] font-semibold tracking-[-0.05em] whitespace-nowrap text-ink"
           >
-            {profile.name} <span className="text-brand">—</span>{" "}
-            <span className="text-ink-2">Flutter developer</span>{" "}
-            <span className="text-brand">—</span>
+            {profile.name} <span className="text-brand">—</span> Flutter
+            developer <span className="text-brand">—</span>
           </span>
         ))}
-      </Marquee>
+      </ScrollMarquee>
+      <p className="sr-only">
+        {profile.name}, Flutter developer in {profile.location}.
+      </p>
     </section>
   );
 }
