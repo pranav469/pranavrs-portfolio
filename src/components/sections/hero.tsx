@@ -12,7 +12,7 @@ export function Hero() {
   return (
     <section
       id="top"
-      className="relative flex min-h-screen flex-col justify-between pt-32"
+      className="relative flex min-h-svh flex-col justify-between pt-28"
     >
       <div className="mx-auto grid w-full max-w-[1400px] flex-1 items-center gap-10 px-6 sm:px-10 lg:grid-cols-[1fr_minmax(240px,340px)_1fr] lg:gap-12">
         <div className="order-2 lg:order-1 lg:text-right">
@@ -42,7 +42,7 @@ export function Hero() {
         <Reveal
           onLoad
           delay={0.2}
-          className="order-1 mx-auto w-full max-w-[240px] sm:max-w-[300px] lg:order-2 lg:max-w-[340px]"
+          className="order-1 mx-auto w-full max-w-[240px] sm:max-w-[300px] lg:order-2 lg:w-[min(340px,36svh)]"
         >
           <HeroPortrait />
         </Reveal>
@@ -76,12 +76,12 @@ export function Hero() {
         </div>
       </div>
 
-      <ScrollMarquee className="mt-8 pb-4 select-none">
+      <ScrollMarquee className="mt-4 pb-2 select-none">
         {TICKER.map((_, i) => (
           <span
             key={i}
             aria-hidden
-            className="pr-[0.3em] text-[clamp(64px,13vw,210px)] leading-[1.05] font-semibold tracking-[-0.05em] whitespace-nowrap text-ink"
+            className="pr-[0.3em] text-[clamp(48px,10vw,160px)] leading-[1.05] font-semibold tracking-[-0.05em] whitespace-nowrap text-ink"
           >
             {profile.name} <span className="text-brand">—</span> Flutter
             developer <span className="text-brand">—</span>
