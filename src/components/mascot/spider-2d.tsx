@@ -22,7 +22,7 @@ export function Spider2D({
       className={cn("spider2d h-full w-full overflow-visible", className)}
     >
       <ellipse cx="50" cy="114" rx="26" ry="4.5" fill="#000" opacity="0.2" />
-      <g className={mood === "anxious" ? "spider2d-wobble" : "spider2d-bob"}>
+      <g className="spider2d-bob">
         {/* legs */}
         <rect x="36" y="86" width="11" height="20" rx="5.5" fill={SUIT_DARK} />
         <rect x="53" y="86" width="11" height="20" rx="5.5" fill={SUIT_DARK} />

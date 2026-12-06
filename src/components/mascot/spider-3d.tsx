@@ -462,11 +462,10 @@ function HeroModel({
     st.yaw = damp(st.yaw, targetYaw, 7, dt);
     st.roll = damp(st.roll, -h * 0.5 * st.swingW + st.heldW * 0.12, 8, dt);
     const hangSway = Math.sin(t * 1.1) * 0.09 * st.hangW;
-    const shiver = Math.sin(t * 70) * 0.045 * st.anxW;
     spin.rotation.set(
       flipAngle + Math.PI * st.hangW,
       st.yaw,
-      st.roll + hangSway + shiver - st.dodge * 0.45 * tingle,
+      st.roll + hangSway - st.dodge * 0.45 * tingle,
     );
     spin.position.x = st.dodge * 0.2 * tingle;
     spin.position.y =
