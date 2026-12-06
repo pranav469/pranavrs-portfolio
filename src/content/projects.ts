@@ -5,6 +5,10 @@ export type Project = {
   category: string;
   /** Brand colour used for placeholder screens until screenshots exist. */
   accent: string;
+  /** True once the app is published on a store (drives the Apps section). */
+  live: boolean;
+  /** App icon path under /public, e.g. /images/projects/qurocare/icon.png. */
+  icon?: string;
   tagline: string;
   bullets: string[];
   tech: string[];
@@ -21,6 +25,7 @@ export const projects: Project[] = [
     year: 2026,
     category: "Healthcare · Patient app",
     accent: "#13b9fd",
+    live: true,
     tagline: "Nearest available doctor, booked in the next open slot.",
     bullets: [
       "Booking management: view, reschedule and cancel appointments.",
@@ -37,6 +42,7 @@ export const projects: Project[] = [
     year: 2026,
     category: "Healthcare · Provider app",
     accent: "#7c5cff",
+    live: true,
     tagline: "Run a practice and reach new patients.",
     bullets: [
       "Schedule management and visit status updates from start to finish.",
@@ -52,6 +58,7 @@ export const projects: Project[] = [
     year: 2026,
     category: "Recruitment · Job portal",
     accent: "#f59e0b",
+    live: true,
     tagline: "Employers and job seekers, connected over GraphQL.",
     bullets: [
       "AI-based candidate scoring, job posting, applications and recruitment workflows.",
@@ -68,6 +75,7 @@ export const projects: Project[] = [
     year: 2026,
     category: "Recruitment · Call management",
     accent: "#10b981",
+    live: false,
     tagline: "Call management for recruiters.",
     bullets: [
       "Native Android incoming/outgoing call detection with the Telephony API.",
