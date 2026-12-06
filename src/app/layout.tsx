@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { Cursor } from "@/components/layout/cursor";
+import { Navbar } from "@/components/layout/navbar";
+import { Preloader } from "@/components/layout/preloader";
 import { SmoothScroll } from "@/components/providers/smooth-scroll";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { profile } from "@/content/profile";
@@ -83,6 +86,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <TooltipProvider>
+            <Preloader />
+            <Cursor />
+            <Navbar />
             <SmoothScroll>{children}</SmoothScroll>
           </TooltipProvider>
         </ThemeProvider>
