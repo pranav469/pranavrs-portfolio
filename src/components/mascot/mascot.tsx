@@ -19,7 +19,7 @@ import { scrollToHash } from "@/lib/scroll";
 import { FoxParticle, type Particle } from "./fox-particles";
 import { createSpiderControl, type SpiderControl } from "./spider-3d";
 import { Spider2D, type HeroMood } from "./spider-2d";
-import { playAhh, playBurp, playSip, playThwip } from "@/lib/sfx";
+import { playThwip } from "@/lib/sfx";
 import { SoundToggle } from "./sound-toggle";
 import { createWebLineApi, WebLine, type WebLineApi } from "./web-line";
 
@@ -530,14 +530,12 @@ export function Mascot() {
       level: 1,
       cooldown: 0,
       stopTimer: 0,
-      sipTimer: 0,
     };
     const ctl = control.current;
     const end = () => {
       d.active = false;
       ctl.drinking = false;
       window.clearTimeout(d.stopTimer);
-      window.clearInterval(d.sipTimer);
       setDrinking(false);
     };
     stopDrink.current = () => {
@@ -549,10 +547,8 @@ export function Mascot() {
       end();
       if (drank < 1500 || modeRef.current !== "idle") return;
       if (Math.random() < 0.2) {
-        playBurp();
         say(burpPick.current(), 2800);
       } else {
-        playAhh();
         say(ahhPick.current(), 2800);
       }
     };
@@ -580,8 +576,6 @@ export function Mascot() {
         ctl.drinking = true;
         ctl.canLevel = d.level;
         setDrinking(true);
-        playSip();
-        d.sipTimer = window.setInterval(playSip, 450);
       }
       d.level -= dy / CAN_PX;
       ctl.canLevel = Math.max(0, d.level);
