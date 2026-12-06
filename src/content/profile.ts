@@ -10,10 +10,23 @@ export const profile = {
   photo: "" as string,
   summary:
     "Flutter developer with 2+ years building scalable cross-platform mobile apps: Bloc/Riverpod, GraphQL, Firebase, native Android/iOS interop, payment gateway SDKs and full store releases.",
+  hero: {
+    eyebrow: "Flutter · Android · iOS",
+    headline: [
+      "Flutter apps for",
+      "patients, recruiters",
+      "and 500+ real users.",
+    ],
+    sub: "I build cross-platform apps with Bloc, GraphQL and Firebase, wire up native Android code and payment SDKs, and take them all the way to the Play Store and App Store.",
+    label: "<Flutter />",
+    labelLine:
+      "Clean architecture, native interop and releases handled end to end.",
+    intro: "Flutter developer in Trivandrum, Kerala.",
+  },
   stats: [
-    { value: "2+", label: "Years shipping" },
-    { value: "5+", label: "Apps delivered" },
-    { value: "500+", label: "Downloads (Qurocare)" },
-    { value: "5.0", label: "Store rating" },
+    { to: 2, suffix: "+", decimals: 0, label: "Years shipping apps" },
+    { to: 5, suffix: "+", decimals: 0, label: "Apps delivered" },
+    { to: 500, suffix: "+", decimals: 0, label: "Downloads on Qurocare" },
+    { to: 5, suffix: "", decimals: 1, label: "Store rating" },
   ],
 } as const;

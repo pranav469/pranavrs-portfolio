@@ -14,8 +14,9 @@ export function Avatar({ className }: { className?: string }) {
       <Image
         src={profile.photo}
         alt={profile.name}
-        width={64}
-        height={64}
+        width={640}
+        height={640}
+        priority
         className={cn("rounded-full object-cover", className)}
       />
     );

@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { whenPreloaderDone } from "@/lib/preloader";
 import { cn } from "@/lib/utils";
 
 type SplitHeadingProps = {
@@ -28,35 +29,29 @@ export function SplitHeading({
         const targets = ref.current?.querySelectorAll("[data-line]");
         if (!targets?.length) return;
 
-        const play = () =>
-          gsap.to(targets, {
+        const tween = gsap.fromTo(
+          targets,
+          { yPercent: 110 },
+          {
             yPercent: 0,
             duration: 1,
             stagger: 0.1,
             ease: "power4.out",
-          });
-
-        gsap.set(targets, { yPercent: 110 });
+            ...(trigger === "load"
+              ? { paused: true }
+              : {
+                  scrollTrigger: {
+                    trigger: ref.current,
+                    start: "top 85%",
+                    once: true,
+                  },
+                }),
+          },
+        );
 
         if (trigger === "load") {
-          const preloader =
-            document.querySelector<HTMLElement>("[data-preloader]");
-          const waiting = preloader && preloader.style.display !== "none";
-          if (waiting) {
-            window.addEventListener("preloader:done", play, { once: true });
-            return () => window.removeEventListener("preloader:done", play);
-          }
-          play();
-          return;
+          return whenPreloaderDone(() => void tween.play());
         }
-
-        gsap.to(targets, {
-          yPercent: 0,
-          duration: 1,
-          stagger: 0.1,
-          ease: "power4.out",
-          scrollTrigger: { trigger: ref.current, start: "top 85%", once: true },
-        });
       });
       return () => mm.revert();
     },

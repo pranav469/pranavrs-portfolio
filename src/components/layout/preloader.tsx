@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { markPreloaderDone } from "@/lib/preloader";
 import { profile } from "@/content/profile";
 
 const SEEN_KEY = "preloaded";
@@ -22,6 +23,7 @@ export function Preloader() {
       ).matches;
       if (reduce || sessionStorage.getItem(SEEN_KEY) === "1") {
         el.style.display = "none";
+        markPreloaderDone();
         return;
       }
 
@@ -34,7 +36,7 @@ export function Preloader() {
             el.style.display = "none";
             document.body.style.overflow = "";
             sessionStorage.setItem(SEEN_KEY, "1");
-            window.dispatchEvent(new Event("preloader:done"));
+            markPreloaderDone();
           },
         })
         .from("[data-pre-line]", {
