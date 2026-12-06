@@ -8,15 +8,15 @@ import { mascotName, tourSteps } from "@/content/tour";
 import { gsap } from "@/lib/gsap";
 import { whenPreloaderDone } from "@/lib/preloader";
 import { scrollToHash } from "@/lib/scroll";
-import { Fox, type FoxMood } from "./fox";
-import { createFoxControl, type FoxControl } from "./fox-3d";
 import { FoxParticle, type Particle } from "./fox-particles";
-import { useFoxMotion } from "./use-fox-motion";
+import { createSpiderControl, type SpiderControl } from "./spider-3d";
+import { Spider2D, type HeroMood } from "./spider-2d";
+import { createWebLineApi, WebLine, type WebLineApi } from "./web-line";
 
 // The 3D scene (three.js) is only downloaded when the mascot actually renders it.
-const Fox3D = dynamic(() => import("./fox-3d"), { ssr: false });
+const Spider3D = dynamic(() => import("./spider-3d"), { ssr: false });
 
-const DISMISSED_KEY = "fox-dismissed";
+const DISMISSED_KEY = "hero-dismissed";
 const SLEEP_AFTER = 30_000;
 const HOLD_TO_PET = 650;
 const DRAG_THRESHOLD = 4;
@@ -33,7 +33,7 @@ const reducedMotion = () =>
 const isSmall = () => window.innerWidth < 640;
 const foxSize = () => (isSmall() ? 100 : 124);
 
-/** 3D needs WebGL and a machine that can afford it; otherwise the flat SVG fox is used. */
+/** 3D needs WebGL and a machine that can afford it; otherwise the flat SVG hero is used. */
 function canUse3D() {
   try {
     const c = document.createElement("canvas");
@@ -78,18 +78,22 @@ export function Mascot() {
   const [mode, setMode] = useState<Mode>("idle");
   const [step, setStep] = useState(0);
   const [arrived, setArrived] = useState(false);
-  const [mood, setMoodState] = useState<FoxMood>("idle");
+  const [mood, setMoodState] = useState<HeroMood>("idle");
   const [place, setPlace] = useState({ right: true, below: false });
   const [particles, setParticles] = useState<Particle[]>([]);
   const [use3d, setUse3d] = useState(canUse3D);
-  const control = useRef<FoxControl>(createFoxControl());
+  const control = useRef<SpiderControl>(createSpiderControl());
+  const use3dRef = useRef(use3d);
+  useEffect(() => {
+    use3dRef.current = use3d;
+  }, [use3d]);
 
   const wrapper = useRef<HTMLDivElement>(null);
   const sprite = useRef<HTMLDivElement>(null);
   const pos = useRef<Pt>({ x: 0, y: 0 });
   const tween = useRef<gsap.core.Tween | null>(null);
   const modeRef = useRef<Mode>("idle");
-  const moodRef = useRef<FoxMood>("idle");
+  const moodRef = useRef<HeroMood>("idle");
   const busy = useRef(false); // flying or being dragged
   const token = useRef(0);
   const sleepTimer = useRef(0);
@@ -116,26 +120,26 @@ export function Mascot() {
     () =>
       moodRef.current === "idle" && modeRef.current !== "tour" && !busy.current,
   );
-  const svgMotion = useFoxMotion(sprite, canPlay, !use3d);
-  const threeMotion = useRef({
-    play: (t: Parameters<FoxControl["trick"]>[0]) => control.current.trick(t),
+  const motion = useRef({
+    play: (t: Parameters<SpiderControl["trick"]>[0]) =>
+      control.current.trick(t),
     jump: () => control.current.trick("jump"),
     land: () => control.current.trick("land"),
   });
-  const motion = (use3d ? threeMotion : svgMotion) as typeof svgMotion;
+  const web = useRef<WebLineApi>(createWebLineApi());
 
   useEffect(() => {
     control.current.canPlay = canPlay.current;
   }, []);
 
-  const setMood = useCallback((m: FoxMood) => {
+  const setMood = useCallback((m: HeroMood) => {
     moodRef.current = m;
     control.current.mood = m;
     setMoodState(m);
   }, []);
 
   const flash = useCallback(
-    (m: FoxMood, ms: number) => {
+    (m: HeroMood, ms: number) => {
       window.clearTimeout(moodTimer.current);
       setMood(m);
       if (m === "happy" || m === "love") control.current.trick("hop");
@@ -178,22 +182,21 @@ export function Mascot() {
     if (wrapper.current) gsap.set(wrapper.current, { x: p.x, y: p.y });
   }, []);
 
-  const faceTo = useCallback(
-    (dx: number) => {
-      if (Math.abs(dx) < 6) return;
-      if (use3d) {
-        control.current.heading = dx >= 0 ? 1 : -1;
-        return;
-      }
-      if (!sprite.current) return;
-      const flip = dx >= 0 ? 1 : -1;
-      sprite.current.dataset.flip = String(flip);
-      gsap.to(sprite.current, { scaleX: flip, duration: 0.25 });
-    },
-    [use3d],
-  );
+  const faceTo = useCallback((dx: number) => {
+    if (Math.abs(dx) < 6) return;
+    control.current.heading = dx >= 0 ? 1 : -1;
+    if (!sprite.current) return;
+    const flip = dx >= 0 ? 1 : -1;
+    gsap.to(sprite.current, {
+      scaleX: use3dRef.current ? 1 : flip,
+      duration: 0.25,
+    });
+  }, []);
 
-  /** Tweens the fox to `to`, then calls `done`. Jumps there under reduced motion. */
+  /**
+   * Moves the hero to `to`, then calls `done`. Long hops are web swings: an arc under a thread
+   * anchored above the path. Short ones are walks. Reduced motion jumps straight there.
+   */
   const moveTo = useCallback(
     (to: Pt, done?: () => void, ease = "power2.inOut") => {
       tween.current?.kill();
@@ -206,26 +209,43 @@ export function Mascot() {
         return;
       }
       faceTo(to.x - from.x);
-      control.current.gait = dist > 700 ? "run" : "walk";
+      const swing = dist > 350;
+      control.current.gait = swing ? "swing" : "walk";
       busy.current = true;
-      const o = { ...from };
+      const s = foxSize();
+      const dir = to.x >= from.x ? 1 : -1;
+      const anchor = { x: (from.x + to.x) / 2 + s / 2 + dir * 40, y: -24 };
+      const arcH = swing ? Math.min(160, 0.25 * dist) : 0;
+      const o = { p: 0 };
       tween.current = gsap.to(o, {
-        x: to.x,
-        y: to.y,
+        p: 1,
         duration: Math.min(1.5, 0.6 + dist / 1400),
         ease,
-        onUpdate: () => setPos({ x: o.x, y: o.y }),
+        onUpdate: () => {
+          const x = from.x + (to.x - from.x) * o.p;
+          const y =
+            from.y + (to.y - from.y) * o.p - Math.sin(Math.PI * o.p) * arcH;
+          setPos({ x, y });
+          if (swing)
+            web.current.show(
+              anchor.x,
+              anchor.y,
+              x + s * (dir > 0 ? 0.8 : 0.2),
+              y + s * 0.4,
+            );
+        },
         onComplete: () => {
           busy.current = false;
           control.current.gait = "idle";
-          if (use3d) control.current.heading = 0;
+          control.current.heading = 0;
+          web.current.hide();
           setPos(to);
           refreshPlace();
           done?.();
         },
       });
     },
-    [faceTo, refreshPlace, setPos, use3d],
+    [faceTo, refreshPlace, setPos],
   );
 
   // Place the fox and keep it on screen across resizes.
@@ -282,7 +302,7 @@ export function Mascot() {
       stop();
       window.clearTimeout(timer);
     };
-  }, [changeMode, motion, refreshPlace]);
+  }, [changeMode, refreshPlace]);
 
   useEffect(
     () => () => {
@@ -434,145 +454,148 @@ export function Mascot() {
   const showBubble = mode === "invite" || (mode === "tour" && arrived);
 
   return (
-    <div
-      ref={wrapper}
-      className="invisible fixed top-0 left-0 z-[39] h-[100px] w-[100px] sm:h-[124px] sm:w-[124px]"
-    >
-      {showBubble && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`fox-bubble absolute w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-rule bg-surface p-4 shadow-[0_20px_50px_-15px_rgb(0_0_0/0.35)] ${
-            place.below ? "top-full mt-3" : "bottom-full mb-3"
-          } ${place.right ? "right-0" : "left-0"}`}
-        >
-          <button
-            type="button"
-            onClick={close}
-            aria-label="Close guide"
-            className="absolute top-2 right-2 grid h-7 w-7 place-items-center rounded-full text-ink-2 hover:text-ink"
+    <>
+      <WebLine api={web} />
+      <div
+        ref={wrapper}
+        className="invisible fixed top-0 left-0 z-[39] h-[100px] w-[100px] sm:h-[124px] sm:w-[124px]"
+      >
+        {showBubble && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`fox-bubble absolute w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-rule bg-surface p-4 shadow-[0_20px_50px_-15px_rgb(0_0_0/0.35)] ${
+              place.below ? "top-full mt-3" : "bottom-full mb-3"
+            } ${place.right ? "right-0" : "left-0"}`}
           >
-            <X className="h-4 w-4" />
-          </button>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close guide"
+              className="absolute top-2 right-2 grid h-7 w-7 place-items-center rounded-full text-ink-2 hover:text-ink"
+            >
+              <X className="h-4 w-4" />
+            </button>
 
-          {mode === "invite" ? (
-            <>
-              <p className="pr-6 text-[15px] leading-snug font-medium">
-                Hi, I&apos;m {mascotName}! Want a 30-second tour of
-                Pranav&apos;s work?
-              </p>
-              <div className="mt-4 flex gap-2">
-                <button
-                  type="button"
-                  onClick={start}
-                  className={`${btn} bg-brand text-on-brand hover:opacity-90`}
-                >
-                  Start tour
-                </button>
-                <button
-                  type="button"
-                  onClick={close}
-                  className={`${btn} text-ink-2 hover:text-ink`}
-                >
-                  Not now
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="text-xs font-medium text-ink-2 tabular-nums">
-                {step + 1} / {tourSteps.length}
-              </p>
-              <p className="mt-1 pr-6 text-[15px] leading-snug font-medium">
-                {tourSteps[step].text}
-              </p>
-              <div className="mt-4 flex items-center gap-2">
-                {step > 0 && (
+            {mode === "invite" ? (
+              <>
+                <p className="pr-6 text-[15px] leading-snug font-medium">
+                  Hi, I&apos;m {mascotName}! Want a 30-second tour of
+                  Pranav&apos;s work?
+                </p>
+                <div className="mt-4 flex gap-2">
                   <button
                     type="button"
-                    onClick={() => go(step - 1)}
-                    className={`${btn} border border-rule hover:border-ink`}
-                  >
-                    Back
-                  </button>
-                )}
-                {last ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      close();
-                      openContact();
-                    }}
+                    onClick={start}
                     className={`${btn} bg-brand text-on-brand hover:opacity-90`}
                   >
-                    Say hi
+                    Start tour
                   </button>
-                ) : (
                   <button
                     type="button"
-                    onClick={() => go(step + 1)}
-                    className={`${btn} bg-ink text-canvas hover:opacity-90`}
+                    onClick={close}
+                    className={`${btn} text-ink-2 hover:text-ink`}
                   >
-                    Next
+                    Not now
                   </button>
-                )}
-              </div>
-            </>
-          )}
-          <span
-            aria-hidden
-            className={`absolute h-3 w-3 rotate-45 border-surface bg-surface ${
-              place.below
-                ? "-top-1.5 border-t border-l border-rule"
-                : "-bottom-1.5 border-r border-b border-rule"
-            } ${place.right ? "right-[46px]" : "left-[46px]"}`}
-          />
-        </div>
-      )}
-
-      <button
-        type="button"
-        onClick={onClick}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endPointer}
-        onPointerCancel={endPointer}
-        aria-label={
-          mode === "tour"
-            ? `${mascotName}, Pranav's guide. End the tour`
-            : `${mascotName}, Pranav's guide. Start a walking tour`
-        }
-        className="relative block h-full w-full cursor-grab touch-none rounded-2xl select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:cursor-grabbing"
-      >
-        <div ref={sprite} data-flip="1" className="h-full w-full">
-          {use3d ? (
-            <div className="pointer-events-none absolute -inset-x-[45%] -top-[18%] -bottom-[4%]">
-              <Fox3D control={control} onError={() => setUse3d(false)} />
-            </div>
-          ) : (
-            <Fox mood={mood} />
-          )}
-        </div>
-        {use3d && mood === "sleep" && (
-          <svg
-            aria-hidden
-            viewBox="0 0 40 40"
-            className="fox-z pointer-events-none absolute -top-3 right-0 h-10 w-10"
-            fill="var(--brand)"
-            fontWeight="700"
-          >
-            <text x="6" y="34" fontSize="18">
-              z
-            </text>
-            <text x="22" y="18" fontSize="13">
-              z
-            </text>
-          </svg>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-xs font-medium text-ink-2 tabular-nums">
+                  {step + 1} / {tourSteps.length}
+                </p>
+                <p className="mt-1 pr-6 text-[15px] leading-snug font-medium">
+                  {tourSteps[step].text}
+                </p>
+                <div className="mt-4 flex items-center gap-2">
+                  {step > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => go(step - 1)}
+                      className={`${btn} border border-rule hover:border-ink`}
+                    >
+                      Back
+                    </button>
+                  )}
+                  {last ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        close();
+                        openContact();
+                      }}
+                      className={`${btn} bg-brand text-on-brand hover:opacity-90`}
+                    >
+                      Say hi
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => go(step + 1)}
+                      className={`${btn} bg-ink text-canvas hover:opacity-90`}
+                    >
+                      Next
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+            <span
+              aria-hidden
+              className={`absolute h-3 w-3 rotate-45 border-surface bg-surface ${
+                place.below
+                  ? "-top-1.5 border-t border-l border-rule"
+                  : "-bottom-1.5 border-r border-b border-rule"
+              } ${place.right ? "right-[46px]" : "left-[46px]"}`}
+            />
+          </div>
         )}
-        {particles.map((p) => (
-          <FoxParticle key={p.id} particle={p} onDone={dropParticle} />
-        ))}
-      </button>
-    </div>
+
+        <button
+          type="button"
+          onClick={onClick}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endPointer}
+          onPointerCancel={endPointer}
+          aria-label={
+            mode === "tour"
+              ? `${mascotName}, Pranav's guide. End the tour`
+              : `${mascotName}, Pranav's guide. Start a walking tour`
+          }
+          className="relative block h-full w-full cursor-grab touch-none rounded-2xl select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:cursor-grabbing"
+        >
+          <div ref={sprite} data-flip="1" className="h-full w-full">
+            {use3d ? (
+              <div className="pointer-events-none absolute -inset-x-[45%] -top-[18%] -bottom-[4%]">
+                <Spider3D control={control} onError={() => setUse3d(false)} />
+              </div>
+            ) : (
+              <Spider2D mood={mood} />
+            )}
+          </div>
+          {use3d && mood === "sleep" && (
+            <svg
+              aria-hidden
+              viewBox="0 0 40 40"
+              className="fox-z pointer-events-none absolute -top-3 right-0 h-10 w-10"
+              fill="var(--brand)"
+              fontWeight="700"
+            >
+              <text x="6" y="34" fontSize="18">
+                z
+              </text>
+              <text x="22" y="18" fontSize="13">
+                z
+              </text>
+            </svg>
+          )}
+          {particles.map((p) => (
+            <FoxParticle key={p.id} particle={p} onDone={dropParticle} />
+          ))}
+        </button>
+      </div>
+    </>
   );
 }

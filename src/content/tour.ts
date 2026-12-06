@@ -1,6 +1,6 @@
 import { projects } from "./projects";
 
-export const mascotName = "Foxy";
+export const mascotName = "Webby";
 
 const liveCount = projects.filter((p) => p.live).length;
 

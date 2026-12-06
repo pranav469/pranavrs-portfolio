@@ -40,28 +40,6 @@ export function Footer() {
           </li>
         </ul>
       </div>
-      <p className="mx-auto w-full max-w-[1400px] px-6 pb-8 text-xs text-ink-2/80 sm:px-10">
-        3D fox: model by PixelMannen (
-        <a
-          className="underline hover:text-brand"
-          href="https://creativecommons.org/publicdomain/zero/1.0/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          CC0
-        </a>
-        ), rigging and animation by tomkranis, glTF conversion by @AsoboStudio
-        and @scurest (
-        <a
-          className="underline hover:text-brand"
-          href="https://creativecommons.org/licenses/by/4.0/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          CC BY 4.0
-        </a>
-        ).
-      </p>
     </footer>
   );
 }

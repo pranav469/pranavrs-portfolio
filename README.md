@@ -13,12 +13,6 @@ Next.js (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui · GSAP + Len
 All copy lives in `src/content/*.ts` (profile, experience, projects, skills, education, socials).
 Project screenshots go in `public/images/projects/<slug>/`. Resume: `public/resume/PranavRS_Resume.pdf`.
 
-## Credits
-
-The 3D mascot uses the Khronos glTF Sample Asset "Fox" (`public/models/fox.glb`): model by PixelMannen
-(CC0), rigging and animation by tomkranis, glTF conversion by @AsoboStudio and @scurest (CC BY 4.0).
-To use another rigged GLB, change the `MODEL` config at the top of `src/components/mascot/fox-3d.tsx`.
-
 ## Contact form
 
 The form sends through [EmailJS](https://www.emailjs.com) straight from the browser. Copy `.env.example` to
