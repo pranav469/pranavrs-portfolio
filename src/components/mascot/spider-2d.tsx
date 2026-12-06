@@ -10,9 +10,11 @@ const INK = "#0a0f1a";
 /** Flat SVG version of the web-slinger, used when WebGL is unavailable. Original design, no logo. */
 export function Spider2D({
   mood = "idle",
+  drinking = false,
   className,
 }: {
   mood?: HeroMood;
+  drinking?: boolean;
   className?: string;
 }) {
   return (
@@ -64,6 +66,34 @@ export function Spider2D({
           <path d="M50 5 V75 M50 5 Q22 22 16 48 M50 5 Q78 22 84 48 M50 5 Q36 30 30 70 M50 5 Q64 30 70 70" />
           <path d="M26 20 Q50 30 74 20 M17 36 Q50 50 83 36 M18 54 Q50 66 82 54" />
         </g>
+        {drinking && mood === "idle" && (
+          <g className="spider2d-sip">
+            <rect
+              x="60"
+              y="52"
+              width="13"
+              height="24"
+              rx="3"
+              fill="#d62828"
+              stroke={INK}
+              strokeWidth="1.5"
+            />
+            <path
+              d="M60 62 Q66.5 56 73 62 L73 68 Q66.5 62 60 68 Z"
+              fill="#fff"
+            />
+            <rect
+              x="60"
+              y="50"
+              width="13"
+              height="4"
+              rx="2"
+              fill="#d9dde3"
+              stroke={INK}
+              strokeWidth="1"
+            />
+          </g>
+        )}
         {/* eyes */}
         {mood === "idle" && (
           <>

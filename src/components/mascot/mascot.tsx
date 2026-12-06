@@ -4,7 +4,14 @@ import { X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useContactDialog } from "@/components/providers/contact-dialog";
-import { idleJokes, makePicker, wakeLines } from "@/content/quips";
+import {
+  ahhLines,
+  burpLines,
+  emptyLines,
+  idleJokes,
+  makePicker,
+  wakeLines,
+} from "@/content/quips";
 import { mascotName, tourSteps } from "@/content/tour";
 import { gsap } from "@/lib/gsap";
 import { whenPreloaderDone } from "@/lib/preloader";
@@ -12,7 +19,7 @@ import { scrollToHash } from "@/lib/scroll";
 import { FoxParticle, type Particle } from "./fox-particles";
 import { createSpiderControl, type SpiderControl } from "./spider-3d";
 import { Spider2D, type HeroMood } from "./spider-2d";
-import { playThwip } from "@/lib/sfx";
+import { playAhh, playBurp, playSip, playThwip } from "@/lib/sfx";
 import { SoundToggle } from "./sound-toggle";
 import { createWebLineApi, WebLine, type WebLineApi } from "./web-line";
 
@@ -23,6 +30,7 @@ const DISMISSED_KEY = "hero-dismissed";
 const SLEEP_AFTER = 30_000;
 const HOLD_TO_PET = 650;
 const TINGLE_COOLDOWN = 8000;
+const CAN_PX = 4000; // scrolled distance that empties one can
 const DWELL_MS = 1800; // how long the pointer must rest on Webby before he reacts
 const DRAG_THRESHOLD = 4;
 const TOP_MARGIN = 72; // keep clear of the floating navbar
@@ -128,7 +136,10 @@ export function Mascot() {
 
   const canPlay = useRef(
     () =>
-      moodRef.current === "idle" && modeRef.current !== "tour" && !busy.current,
+      moodRef.current === "idle" &&
+      modeRef.current !== "tour" &&
+      !busy.current &&
+      !control.current.drinking,
   );
   const motion = useRef({
     play: (t: Parameters<SpiderControl["trick"]>[0]) =>
@@ -149,12 +160,17 @@ export function Mascot() {
     live: boolean;
   } | null>(null);
   const [alertKey, setAlertKey] = useState(0);
+  const [drinking, setDrinking] = useState(false);
+  const stopDrink = useRef<() => void>(() => {});
   const quipTimer = useRef(0);
   const quipId = useRef(0);
   const quipOpen = useRef(false);
   const lastInput = useRef(0);
   const lastTingle = useRef(0);
   const wakePick = useRef(makePicker(wakeLines));
+  const ahhPick = useRef(makePicker(ahhLines));
+  const burpPick = useRef(makePicker(burpLines));
+  const emptyPick = useRef(makePicker(emptyLines));
   const jokePick = useRef(makePicker(idleJokes));
 
   useEffect(() => {
@@ -273,6 +289,7 @@ export function Mascot() {
         done?.();
         return;
       }
+      stopDrink.current();
       faceTo(to.x - from.x);
       const swing = forceSwing || dist > 350;
       control.current.gait = swing ? "swing" : "walk";
@@ -502,6 +519,100 @@ export function Mascot() {
     return () => window.removeEventListener("pointermove", onMove);
   }, []);
 
+  // Sips a cola while the page scrolls; the can empties with distance, then gets crushed.
+  useEffect(() => {
+    const d = {
+      active: false,
+      since: 0,
+      lastEvt: 0,
+      started: 0,
+      lastY: window.scrollY,
+      level: 1,
+      cooldown: 0,
+      stopTimer: 0,
+      sipTimer: 0,
+    };
+    const ctl = control.current;
+    const end = () => {
+      d.active = false;
+      ctl.drinking = false;
+      window.clearTimeout(d.stopTimer);
+      window.clearInterval(d.sipTimer);
+      setDrinking(false);
+    };
+    stopDrink.current = () => {
+      if (d.active) end();
+    };
+    const finish = () => {
+      if (!d.active) return;
+      const drank = performance.now() - d.started;
+      end();
+      if (drank < 1500 || modeRef.current !== "idle") return;
+      if (Math.random() < 0.2) {
+        playBurp();
+        say(burpPick.current(), 2800);
+      } else {
+        playAhh();
+        say(ahhPick.current(), 2800);
+      }
+    };
+    const onScroll = () => {
+      const now = performance.now();
+      const dy = Math.abs(window.scrollY - d.lastY);
+      d.lastY = window.scrollY;
+      const ok =
+        modeRef.current === "idle" &&
+        moodRef.current === "idle" &&
+        !busy.current &&
+        !drag.current.down &&
+        !reducedMotion() &&
+        now > d.cooldown;
+      if (!ok) {
+        if (d.active) end();
+        return;
+      }
+      if (now - d.lastEvt > 300) d.since = now;
+      d.lastEvt = now;
+      if (!d.active) {
+        if (now - d.since < 150) return;
+        d.active = true;
+        d.started = now;
+        ctl.drinking = true;
+        ctl.canLevel = d.level;
+        setDrinking(true);
+        playSip();
+        d.sipTimer = window.setInterval(playSip, 450);
+      }
+      d.level -= dy / CAN_PX;
+      ctl.canLevel = Math.max(0, d.level);
+      window.clearTimeout(d.stopTimer);
+      if (d.level <= 0) {
+        end();
+        ctl.trick("crush");
+        say(emptyPick.current(), 3000);
+        d.cooldown = now + 10_000;
+        d.level = 1;
+        ctl.canLevel = 1;
+        return;
+      }
+      d.stopTimer = window.setTimeout(
+        finish,
+        Math.max(700, 1000 - (now - d.started)),
+      );
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      end();
+      stopDrink.current = () => {};
+    };
+  }, [say]);
+
+  // Anything other than being idle ends the drink.
+  useEffect(() => {
+    if (mode !== "idle" || mood !== "idle") stopDrink.current();
+  }, [mode, mood]);
+
   // Now and then he cracks a dev joke, but only if someone is around to hear it.
   useEffect(() => {
     let timer = 0;
@@ -631,6 +742,7 @@ export function Mascot() {
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
       d.active = true;
       token.current++; // cancels a pending web escape
+      stopDrink.current();
       parked.current = false;
       window.clearTimeout(d.hold);
       tween.current?.kill();
@@ -831,7 +943,7 @@ export function Mascot() {
                 <Spider3D control={control} onError={() => setUse3d(false)} />
               </div>
             ) : (
-              <Spider2D mood={mood} />
+              <Spider2D mood={mood} drinking={drinking} />
             )}
           </div>
           {use3d && mood === "sleep" && (

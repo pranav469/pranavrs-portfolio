@@ -269,13 +269,23 @@ html.has-cursor * {
     transform: translateY(-2px);
   }
 }
+@keyframes spider2d-sip {
+  50% {
+    transform: rotate(-12deg) translateY(-2px);
+  }
+}
+.spider2d-sip {
+  transform-origin: 66px 76px;
+  animation: spider2d-sip 0.9s ease-in-out infinite;
+}
 .spider2d-bob {
   animation: spider2d-bob 2.4s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .fox-z text,
   .fox-bubble,
-  .spider2d-bob {
+  .spider2d-bob,
+  .spider2d-sip {
     animation: none;
   }
 }

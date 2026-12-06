@@ -39,3 +39,5 @@ mutes it and remembers the choice in `localStorage` (`hero-sound`). Reduced moti
   an anxious face and a denial line ("No! I wasn't sleeping!"). The lines live in `src/content/quips.ts`.
 - **Spider-sense:** a fast pointer rushing toward him makes him flinch and dodge (visual only, he does not move away).
 - **Idle jokes:** every 50-90 s, while the visitor is active and no tour bubble is open, he cracks a short dev joke.
+- **Cola break:** scroll the page and he sips a (generic, logo-free) red cola can, with quiet fizz sounds. The can empties
+  with distance, then he crushes and tosses it; after a calm scroll he sighs "Ahh!" (sometimes burps). Not during the tour.

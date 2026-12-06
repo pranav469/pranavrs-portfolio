@@ -22,6 +22,26 @@ export const idleJokes = [
   "Pssst. The résumé is just a click away.",
 ];
 
+export const ahhLines = [
+  "Ahh! That hits the spot.",
+  "Refreshing!",
+  "Scroll fuel. Works every time.",
+  "Cold, fizzy, perfect.",
+  "Best part of scrolling.",
+];
+
+export const burpLines = [
+  "Excuse me!",
+  "Pardon my fizz.",
+  "That one was loud.",
+];
+
+export const emptyLines = [
+  "That was the last one!",
+  "Empty! Where's my refill?",
+  "All gone. Crushing it.",
+];
+
 /** Returns a picker that never gives the same line twice in a row. */
 export function makePicker(lines: string[]) {
   let last = -1;

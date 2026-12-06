@@ -26,6 +26,7 @@ export type Trick3D =
   | "crouch"
   | "shoot"
   | "tingle"
+  | "crush"
   | "jump"
   | "land";
 export type Gait = "idle" | "walk" | "swing";
@@ -38,6 +39,10 @@ export type SpiderControl = {
   held: boolean;
   /** Sleep hanging upside-down from a web. */
   hang: boolean;
+  /** Sipping a can while the page scrolls. */
+  drinking: boolean;
+  /** Cola left in the can, 1 full to 0 empty. */
+  canLevel: number;
   /** Which way the tingle dodge goes: -1 left, 1 right. */
   dodge: -1 | 1;
   mood: HeroMood;
@@ -50,6 +55,8 @@ export const createSpiderControl = (): SpiderControl => ({
   heading: 0,
   held: false,
   hang: false,
+  drinking: false,
+  canLevel: 1,
   dodge: 1,
   mood: "idle",
   canPlay: () => false,
@@ -79,6 +86,7 @@ const TRICK_SECONDS: Record<Trick3D, number> = {
   crouch: 1.2,
   shoot: 1.0,
   tingle: 0.6,
+  crush: 0.9,
   jump: 0.42,
   land: 0.6,
 };
@@ -134,6 +142,30 @@ function webTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   return tex;
+}
+
+/** Generic red cola can: white wave stripe, no logo or name. */
+function canTexture() {
+  const W = 256;
+  const H = 128;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#d62828";
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = "#ffffff";
+  g.beginPath();
+  g.moveTo(0, 50);
+  for (let x = 0; x <= W; x += 4)
+    g.lineTo(x, 50 + Math.sin((x / W) * Math.PI * 2) * 12);
+  for (let x = W; x >= 0; x -= 4)
+    g.lineTo(x, 84 + Math.sin((x / W) * Math.PI * 2) * 12);
+  g.closePath();
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 function buildHero() {
@@ -207,11 +239,37 @@ function buildHero() {
     glove.position.y = -0.155;
     pivot.add(a, glove);
     root.add(pivot);
-    return { pivot, glove };
+    return { pivot, glove, limb: a };
   };
   const armL = arm(-0.165);
   const armR = arm(0.165);
   armR.glove.add(flick);
+
+  // The cola can lives on the right glove and is only shown while drinking.
+  const canTex = canTexture();
+  const can = new THREE.Group();
+  const canBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.036, 0.036, 0.11, 20),
+    new THREE.MeshStandardMaterial({ map: canTex, roughness: 0.35 }),
+  );
+  const silver = new THREE.MeshStandardMaterial({
+    color: "#d9dde3",
+    roughness: 0.25,
+    metalness: 0.6,
+  });
+  const lid = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.031, 0.036, 0.012, 20),
+    silver,
+  );
+  lid.position.y = 0.061;
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.036, 0.031, 0.01, 20),
+    silver,
+  );
+  base.position.y = -0.06;
+  can.add(canBody, lid, base);
+  can.visible = false;
+  armR.glove.add(can);
 
   // Head: big web-patterned sphere, side nubs, big angled white eyes with thick outlines.
   const headPivot = new THREE.Group();
@@ -260,9 +318,12 @@ function buildHero() {
       const m = o as THREE.Mesh;
       m.geometry?.dispose();
     });
-    [suit, dark, white, outline, eyeWhite, headMat, tex].forEach((x) =>
+    [suit, dark, white, outline, eyeWhite, headMat, tex, canTex].forEach((x) =>
       x.dispose(),
     );
+    canBody.material.dispose();
+    [lid, base].forEach((m) => m.geometry.dispose());
+    silver.dispose();
   };
 
   return {
@@ -277,6 +338,7 @@ function buildHero() {
     sweat,
     eyeWhite,
     flick,
+    can,
     dispose,
   };
 }
@@ -312,6 +374,7 @@ function HeroModel({
     pink: 0,
     anxW: 0,
     hangW: 0,
+    drinkW: 0,
     dodge: 1 as -1 | 1,
   });
 
@@ -392,6 +455,13 @@ function HeroModel({
     st.heldW = damp(st.heldW, c.held ? 1 : 0, 10, dt);
     st.hangW = damp(st.hangW, sleeping && c.hang ? 1 : 0, 4, dt);
     st.anxW = damp(st.anxW, c.mood === "anxious" ? 1 : 0, 10, dt);
+    const crushing = st.trick?.name === "crush";
+    st.drinkW = damp(
+      st.drinkW,
+      (c.drinking || crushing) && !sleeping && st.swingW < 0.5 ? 1 : 0,
+      10,
+      dt,
+    );
     const idleW = Math.max(0, 1 - st.swingW - st.walkW - st.heldW);
     const awake = 1 - st.sleepW;
 
@@ -410,6 +480,7 @@ function HeroModel({
     let lookKick = 0;
     let surprise = 0;
     let tingle = 0;
+    let crushP = 0;
     const tr = st.trick;
     if (tr) {
       const p = (now - tr.start) / tr.dur;
@@ -443,6 +514,9 @@ function HeroModel({
             break;
           case "look":
             lookKick = Math.sin(p * Math.PI * 2) * 0.9;
+            break;
+          case "crush":
+            crushP = p;
             break;
           case "tingle":
             tingle = arc;
@@ -485,7 +559,10 @@ function HeroModel({
     // Head follows the cursor; droops when asleep.
     headPivot.rotation.y =
       st.lookX * 0.7 + lookKick + Math.sin(t * 8) * 0.45 * st.anxW;
-    headPivot.rotation.x = st.lookY * 0.35 + st.sleepW * 0.55;
+    headPivot.rotation.x =
+      st.lookY * 0.35 +
+      st.sleepW * 0.55 -
+      st.drinkW * (0.22 + Math.max(0, Math.sin(t * 7)) * 0.08);
     headPivot.rotation.z =
       Math.sin(t * 1.3) * 0.03 * awake + waveW * Math.sin(t * 10) * 0.06;
 
@@ -520,8 +597,32 @@ function HeroModel({
     // Hanging upside-down: arms dangle toward the ground (up in his own frame).
     armRz = lerp(armRz, Math.PI * 0.92, st.hangW);
     armLz = lerp(armLz, -Math.PI * 0.92, st.hangW);
-    armR.pivot.rotation.set(0, 0, armRz);
-    armL.pivot.rotation.set(0, 0, armLz);
+    // Drinking: the right arm stretches out to the face (chibi arms are short), left hand on hip.
+    const dW = st.drinkW;
+    const reach = 1 + 1.1 * dW;
+    armR.limb.scale.y = reach;
+    armR.limb.position.y = -0.075 * reach;
+    armR.glove.position.y = -0.155 * reach;
+    const sip = c.drinking ? Math.sin(t * 7) * 0.08 : 0;
+    armR.pivot.rotation.set(lerp(0, -1.7 + sip, dW), 0, lerp(armRz, -0.62, dW));
+    armL.pivot.rotation.set(0, 0, lerp(armLz, -0.55, dW));
+
+    // The can: tilts back further as it empties; crushed and tossed when it runs out.
+    const { can } = rig;
+    can.visible = dW > 0.05;
+    can.position.set(0, 0, 0);
+    can.rotation.set(Math.PI / 2 - 0.35 - 0.5 * (1 - c.canLevel), 0, 0);
+    can.scale.setScalar(Math.min(1, dW * 1.6) * 1.5);
+    if (crushP > 0) {
+      const q = clamp(crushP / 0.3, 0, 1);
+      can.scale.set(1 + 0.3 * q, 1 - 0.7 * q, 1 + 0.3 * q);
+      if (crushP > 0.3) {
+        const u = (crushP - 0.3) / 0.7;
+        can.position.set(0.05 * u, 0.3 * u - 0.35 * u * u, 0.1 * u);
+        can.rotation.z += u * 9;
+        can.scale.multiplyScalar(1 - u);
+      }
+    }
 
     const legTuck =
       0.9 * st.swingW + 0.5 * st.heldW + 0.6 * st.sleepW * (1 - st.hangW);
@@ -546,7 +647,11 @@ function HeroModel({
     const happy = c.mood === "happy" ? 0.42 : 1;
     const love = c.mood === "love" ? 1 + Math.sin(t * 9) * 0.1 : 1;
     const eyeY = lerp(
-      blink * happy * love * (1 + surprise * 0.25 + st.anxW * 0.3),
+      blink *
+        happy *
+        love *
+        (1 + surprise * 0.25 + st.anxW * 0.3) *
+        (1 - 0.4 * st.drinkW),
       0.08,
       st.sleepW,
     );
