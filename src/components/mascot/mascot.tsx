@@ -21,6 +21,7 @@ const Spider3D = dynamic(() => import("./spider-3d"), { ssr: false });
 const DISMISSED_KEY = "hero-dismissed";
 const SLEEP_AFTER = 30_000;
 const HOLD_TO_PET = 650;
+const DWELL_MS = 1800; // how long the pointer must rest on Webby before he reacts
 const DRAG_THRESHOLD = 4;
 const TOP_MARGIN = 72; // keep clear of the floating navbar
 
@@ -131,6 +132,7 @@ export function Mascot() {
   const web = useRef<WebLineApi>(createWebLineApi());
   const escapeTok = useRef(-1);
   const lastEscape = useRef(0);
+  const parked = useRef(false); // sitting at the far edge after a hover swing
   const dwell = useRef(0);
   const firstCue = useRef(true);
   const pointerSpeed = useRef({ x: 0, y: 0, t: 0, v: 0 });
@@ -350,36 +352,30 @@ export function Mascot() {
     escapeTok.current = mine;
     busy.current = true;
     const s = foxSize();
-    const edgeL = 8;
-    const edgeR = window.innerWidth - s - 8;
-    // Nearest edge, unless he is already standing at it: then the far one, so there is a swing to see.
-    let x = pos.current.x + s / 2 < window.innerWidth / 2 ? edgeL : edgeR;
-    if (Math.abs(x - pos.current.x) < 160) x = x === edgeL ? edgeR : edgeL;
-    const edge = clampPt({ x, y: pos.current.y });
+    let target: Pt;
+    if (parked.current) {
+      target = homePt(); // back where he started
+    } else {
+      const edgeL = 8;
+      const edgeR = window.innerWidth - s - 8;
+      // Nearest edge, unless he is already standing at it: then the far one, so there is a swing to see.
+      let x = pos.current.x + s / 2 < window.innerWidth / 2 ? edgeL : edgeR;
+      if (Math.abs(x - pos.current.x) < 160) x = x === edgeL ? edgeR : edgeL;
+      target = clampPt({ x, y: pos.current.y });
+    }
+    const goingHome = parked.current;
     const alive = () => token.current === mine;
 
     window.setTimeout(() => {
       if (!alive()) return;
       playThwip();
       moveTo(
-        edge,
+        target,
         () => {
-          if (!alive()) return;
-          busy.current = true;
+          // He stays where he lands until the pointer rests on him again.
+          parked.current = !goingHome;
+          escapeTok.current = -1;
           motion.current.land();
-          window.setTimeout(() => {
-            if (!alive()) return;
-            playThwip();
-            moveTo(
-              homePt(),
-              () => {
-                escapeTok.current = -1;
-                motion.current.land();
-              },
-              "power2.inOut",
-              true,
-            );
-          }, 1400);
         },
         "power2.inOut",
         true,
@@ -406,7 +402,7 @@ export function Mascot() {
   const onEnter = () => {
     cancelDwell();
     if (pointerSpeed.current.v > 1.2) return;
-    dwell.current = window.setTimeout(webEscape, 800);
+    dwell.current = window.setTimeout(webEscape, DWELL_MS);
   };
 
   const goHome = useCallback(() => {
@@ -416,6 +412,7 @@ export function Mascot() {
 
   const close = useCallback(() => {
     token.current++;
+    parked.current = false;
     changeMode("idle");
     setArrived(false);
     sessionStorage.setItem(DISMISSED_KEY, "1");
@@ -434,6 +431,7 @@ export function Mascot() {
 
   const go = (i: number) => {
     const mine = ++token.current;
+    parked.current = false;
     setStep(i);
     setArrived(false);
     motion.current.jump();
@@ -500,6 +498,7 @@ export function Mascot() {
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
       d.active = true;
       token.current++; // cancels a pending web escape
+      parked.current = false;
       window.clearTimeout(d.hold);
       tween.current?.kill();
       busy.current = true;
