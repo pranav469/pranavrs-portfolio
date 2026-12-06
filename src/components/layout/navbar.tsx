@@ -11,8 +11,8 @@ import { ThemeToggle } from "./theme-toggle";
 const LINKS = [
   { id: "work", label: "Work" },
   { id: "apps", label: "Apps" },
-  { id: "experience", label: "Experience" },
   { id: "stack", label: "Stack" },
+  { id: "experience", label: "Experience" },
 ] as const;
 
 export function Navbar() {
