@@ -26,7 +26,7 @@ Spotlight case-study section.
 
 ## Mascot hover and sound
 
-Hovering Webby (desktop, when idle) makes him shoot a web to a side edge, swing there and swing back,
+Resting the pointer on Webby for a moment (desktop, when idle; a quick pass or a click does nothing, so he stays easy to click) makes him shoot a web to a side edge, swing there and swing back,
 with a short synthesized "thwip" (Web Audio, no audio files). Browsers only allow sound after the first
 click, tap or key press on the page, so hover before that is silent. The speaker button near the mascot
 mutes it and remembers the choice in `localStorage` (`hero-sound`). Reduced motion disables the swing and sound.

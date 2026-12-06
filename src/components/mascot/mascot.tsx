@@ -131,6 +131,9 @@ export function Mascot() {
   const web = useRef<WebLineApi>(createWebLineApi());
   const escapeTok = useRef(-1);
   const lastEscape = useRef(0);
+  const dwell = useRef(0);
+  const firstCue = useRef(true);
+  const pointerSpeed = useRef({ x: 0, y: 0, t: 0, v: 0 });
 
   useEffect(() => {
     control.current.canPlay = canPlay.current;
@@ -313,6 +316,7 @@ export function Mascot() {
       tween.current?.kill();
       window.clearTimeout(moodTimer.current);
       window.clearTimeout(drag.current.hold);
+      window.clearTimeout(dwell.current);
     },
     [],
   );
@@ -332,10 +336,15 @@ export function Mascot() {
       return;
     const now = performance.now();
     if (now - lastEscape.current < 6000) return;
-    lastEscape.current = now;
     if (moodRef.current === "sleep") setMood("idle");
     control.current.trick("shoot");
     if (reducedMotion()) return;
+    // The first dwell is only a hint (arm flick), so nobody loses the guide on first contact.
+    if (firstCue.current) {
+      firstCue.current = false;
+      return;
+    }
+    lastEscape.current = now;
 
     const mine = ++token.current;
     escapeTok.current = mine;
@@ -361,13 +370,43 @@ export function Mascot() {
           window.setTimeout(() => {
             if (!alive()) return;
             playThwip();
-            moveTo(homePt(), () => motion.current.land(), "power2.inOut", true);
+            moveTo(
+              homePt(),
+              () => {
+                escapeTok.current = -1;
+                motion.current.land();
+              },
+              "power2.inOut",
+              true,
+            );
           }, 1400);
         },
         "power2.inOut",
         true,
       );
     }, 350);
+  };
+
+  // Pointer speed, so a quick pass over Webby (heading for a click) is not treated as a hover.
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const m = pointerSpeed.current;
+      const dt = Math.max(1, e.timeStamp - m.t);
+      m.v = Math.hypot(e.clientX - m.x, e.clientY - m.y) / dt;
+      m.x = e.clientX;
+      m.y = e.clientY;
+      m.t = e.timeStamp;
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
+
+  const cancelDwell = () => window.clearTimeout(dwell.current);
+  /** Hover only counts after a short rest on Webby, and never when the pointer is just passing. */
+  const onEnter = () => {
+    cancelDwell();
+    if (pointerSpeed.current.v > 1.2) return;
+    dwell.current = window.setTimeout(webEscape, 800);
   };
 
   const goHome = useCallback(() => {
@@ -425,6 +464,7 @@ export function Mascot() {
 
   // Drag and throw, with a hold-to-pet gesture. A click only counts if the pointer did not drag.
   const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    cancelDwell();
     if (e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const d = drag.current;
@@ -614,7 +654,8 @@ export function Mascot() {
         <button
           type="button"
           onClick={onClick}
-          onPointerEnter={webEscape}
+          onPointerEnter={onEnter}
+          onPointerLeave={cancelDwell}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={endPointer}
