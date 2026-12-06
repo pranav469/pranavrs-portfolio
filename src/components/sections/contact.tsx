@@ -1,6 +1,6 @@
 import { ArrowUpRight, Download } from "lucide-react";
 import { Reveal } from "@/components/motion/reveal";
-import { ContactButton } from "@/components/ui/contact-button";
+import { ContactForm } from "@/components/ui/contact-form";
 import { CopyEmail } from "@/components/ui/copy-email";
 import { LocalTime } from "@/components/ui/local-time";
 import { profile } from "@/content/profile";
@@ -29,25 +29,24 @@ export function Contact() {
 
       <div className="grid gap-16 lg:grid-cols-[1.3fr_1fr] lg:gap-24">
         <Reveal>
-          <a
-            href={`mailto:${profile.email}`}
-            className="block text-[clamp(24px,3.6vw,56px)] leading-[1.05] font-semibold tracking-[-0.04em] break-words transition-colors hover:text-brand"
-          >
-            {profile.email}
-          </a>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <ContactForm />
+          <div className="mt-8 flex flex-wrap items-center gap-3 text-sm text-ink-2">
+            <span>Or email</span>
+            <a
+              href={`mailto:${profile.email}`}
+              className="font-semibold text-ink transition-colors hover:text-brand"
+            >
+              {profile.email}
+            </a>
             <CopyEmail />
             <a
               href={profile.resume}
               download
-              className="inline-flex items-center gap-2 rounded-full border border-rule bg-surface px-4 py-2 text-sm font-medium transition-colors hover:border-ink"
+              className="inline-flex items-center gap-2 rounded-full border border-rule bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-ink"
             >
               <Download className="h-4 w-4" />
               Résumé
             </a>
-          </div>
-          <div className="mt-10">
-            <ContactButton>Tell me what you&apos;re building</ContactButton>
           </div>
         </Reveal>
 
