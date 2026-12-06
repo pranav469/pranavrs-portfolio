@@ -19,7 +19,15 @@ import * as THREE from "three";
 import type { HeroMood } from "./spider-2d";
 
 export type Trick3D =
-  "wave" | "look" | "hop" | "flip" | "crouch" | "shoot" | "jump" | "land";
+  | "wave"
+  | "look"
+  | "hop"
+  | "flip"
+  | "crouch"
+  | "shoot"
+  | "tingle"
+  | "jump"
+  | "land";
 export type Gait = "idle" | "walk" | "swing";
 
 /** Imperative bridge between the DOM mascot (position, drag, tour) and the 3D scene. */
@@ -28,6 +36,10 @@ export type SpiderControl = {
   /** Travel direction: 1 right, -1 left, 0 facing the visitor. */
   heading: -1 | 0 | 1;
   held: boolean;
+  /** Sleep hanging upside-down from a web. */
+  hang: boolean;
+  /** Which way the tingle dodge goes: -1 left, 1 right. */
+  dodge: -1 | 1;
   mood: HeroMood;
   canPlay: () => boolean;
   trick: (t: Trick3D) => void;
@@ -37,6 +49,8 @@ export const createSpiderControl = (): SpiderControl => ({
   gait: "idle",
   heading: 0,
   held: false,
+  hang: false,
+  dodge: 1,
   mood: "idle",
   canPlay: () => false,
   trick: () => {},
@@ -64,6 +78,7 @@ const TRICK_SECONDS: Record<Trick3D, number> = {
   flip: 1.0,
   crouch: 1.2,
   shoot: 1.0,
+  tingle: 0.6,
   jump: 0.42,
   land: 0.6,
 };
@@ -227,8 +242,17 @@ function buildHero() {
     slant.add(scale);
     place.add(slant);
     headPivot.add(place);
-    return { scale, slant };
+    return { scale, slant, side: s };
   });
+  const sweat = ball(
+    0.035,
+    new THREE.MeshBasicMaterial({ color: "#7fd6ff" }),
+    0.8,
+    1.25,
+    0.8,
+  );
+  sweat.visible = false;
+  headPivot.add(sweat);
   root.add(headPivot);
 
   const dispose = () => {
@@ -250,6 +274,7 @@ function buildHero() {
     legL,
     legR,
     eyes,
+    sweat,
     eyeWhite,
     flick,
     dispose,
@@ -285,6 +310,9 @@ function HeroModel({
     trick: null as TrickState,
     blinkAt: 2,
     pink: 0,
+    anxW: 0,
+    hangW: 0,
+    dodge: 1 as -1 | 1,
   });
 
   // Static pose for reduced motion.
@@ -318,6 +346,7 @@ function HeroModel({
         start: performance.now() / 1000,
         dur: TRICK_SECONDS[name],
       };
+      if (name === "tingle") s.current.dodge = c.dodge;
     };
     let timer = 0;
     const next = () => {
@@ -343,13 +372,26 @@ function HeroModel({
     const now = performance.now() / 1000;
     const sleeping = c.mood === "sleep";
     const h = c.heading;
-    const { spin, root, headPivot, armL, armR, legL, legR, eyes, flick } = rig;
+    const {
+      spin,
+      root,
+      headPivot,
+      armL,
+      armR,
+      legL,
+      legR,
+      eyes,
+      sweat,
+      flick,
+    } = rig;
 
     // Blend weights for the poses.
     st.sleepW = damp(st.sleepW, sleeping ? 1 : 0, 3, dt);
     st.swingW = damp(st.swingW, !sleeping && c.gait === "swing" ? 1 : 0, 9, dt);
     st.walkW = damp(st.walkW, !sleeping && c.gait === "walk" ? 1 : 0, 9, dt);
     st.heldW = damp(st.heldW, c.held ? 1 : 0, 10, dt);
+    st.hangW = damp(st.hangW, sleeping && c.hang ? 1 : 0, 4, dt);
+    st.anxW = damp(st.anxW, c.mood === "anxious" ? 1 : 0, 10, dt);
     const idleW = Math.max(0, 1 - st.swingW - st.walkW - st.heldW);
     const awake = 1 - st.sleepW;
 
@@ -367,6 +409,7 @@ function HeroModel({
     let crouchW = 0;
     let lookKick = 0;
     let surprise = 0;
+    let tingle = 0;
     const tr = st.trick;
     if (tr) {
       const p = (now - tr.start) / tr.dur;
@@ -401,6 +444,11 @@ function HeroModel({
           case "look":
             lookKick = Math.sin(p * Math.PI * 2) * 0.9;
             break;
+          case "tingle":
+            tingle = arc;
+            surprise = arc * 1.6;
+            lookKick = Math.sin(p * Math.PI * 7) * 0.5 * arc;
+            break;
         }
       }
     }
@@ -413,11 +461,22 @@ function HeroModel({
         : REST_YAW + st.lookX * 0.35 * awake;
     st.yaw = damp(st.yaw, targetYaw, 7, dt);
     st.roll = damp(st.roll, -h * 0.5 * st.swingW + st.heldW * 0.12, 8, dt);
-    spin.rotation.set(flipAngle, st.yaw, st.roll);
-    spin.position.y = 0.55 + hop + Math.sin(t * 2.2) * 0.012 * idleW * awake;
+    const hangSway = Math.sin(t * 1.1) * 0.09 * st.hangW;
+    const shiver = Math.sin(t * 70) * 0.045 * st.anxW;
+    spin.rotation.set(
+      flipAngle + Math.PI * st.hangW,
+      st.yaw,
+      st.roll + hangSway + shiver - st.dodge * 0.45 * tingle,
+    );
+    spin.position.x = st.dodge * 0.2 * tingle;
+    spin.position.y =
+      0.55 +
+      hop +
+      0.08 * st.hangW +
+      Math.sin(t * 2.2) * 0.012 * idleW * awake * (1 - st.hangW);
 
     // Squash and crouch.
-    const crouch = Math.max(crouchW * 0.22, st.sleepW * 0.24);
+    const crouch = Math.max(crouchW * 0.22, st.sleepW * 0.24 * (1 - st.hangW));
     root.scale.set(
       1 + squash * 0.1 + crouch * 0.25,
       1 - squash * 0.14 - crouch,
@@ -425,7 +484,8 @@ function HeroModel({
     );
 
     // Head follows the cursor; droops when asleep.
-    headPivot.rotation.y = st.lookX * 0.7 + lookKick;
+    headPivot.rotation.y =
+      st.lookX * 0.7 + lookKick + Math.sin(t * 8) * 0.45 * st.anxW;
     headPivot.rotation.x = st.lookY * 0.35 + st.sleepW * 0.55;
     headPivot.rotation.z =
       Math.sin(t * 1.3) * 0.03 * awake + waveW * Math.sin(t * 10) * 0.06;
@@ -458,10 +518,14 @@ function HeroModel({
       upRight + Math.sin(t * 14) * 0.25 * waveW,
       Math.max(waveW, shootW),
     );
+    // Hanging upside-down: arms dangle toward the ground (up in his own frame).
+    armRz = lerp(armRz, Math.PI * 0.92, st.hangW);
+    armLz = lerp(armLz, -Math.PI * 0.92, st.hangW);
     armR.pivot.rotation.set(0, 0, armRz);
     armL.pivot.rotation.set(0, 0, armLz);
 
-    const legTuck = 0.9 * st.swingW + 0.5 * st.heldW + 0.6 * st.sleepW;
+    const legTuck =
+      0.9 * st.swingW + 0.5 * st.heldW + 0.6 * st.sleepW * (1 - st.hangW);
     legL.rotation.x = st.walkW * stride * 0.7 + legTuck + crouch * 0.6;
     legR.rotation.x = -st.walkW * stride * 0.7 + legTuck + crouch * 0.6;
 
@@ -483,14 +547,18 @@ function HeroModel({
     const happy = c.mood === "happy" ? 0.42 : 1;
     const love = c.mood === "love" ? 1 + Math.sin(t * 9) * 0.1 : 1;
     const eyeY = lerp(
-      blink * happy * love * (1 + surprise * 0.25),
+      blink * happy * love * (1 + surprise * 0.25 + st.anxW * 0.3),
       0.08,
       st.sleepW,
     );
     eyes.forEach((e) => {
       e.scale.scale.y = damp(e.scale.scale.y, eyeY, 20, dt);
-      e.scale.scale.x = 1 + surprise * 0.08;
+      e.scale.scale.x = 1 + surprise * 0.08 + st.anxW * 0.15;
+      // Angry slant normally, worried (flipped) slant when anxious.
+      e.slant.rotation.z = e.side * (0.4 - 0.8 * st.anxW);
     });
+    sweat.visible = st.anxW > 0.1;
+    sweat.position.set(0.27, 0.66 - ((t * 1.3) % 1) * 0.2, 0.22);
     st.pink = damp(st.pink, c.mood === "love" ? 1 : 0, 6, dt);
     rig.eyeWhite.color
       .set(PALETTE.white)

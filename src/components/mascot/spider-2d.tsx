@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export type HeroMood = "idle" | "happy" | "love" | "sleep";
+export type HeroMood = "idle" | "happy" | "love" | "sleep" | "anxious";
 
 const SUIT = "#1e88e5";
 const SUIT_DARK = "#0b2a4a";
@@ -22,7 +22,7 @@ export function Spider2D({
       className={cn("spider2d h-full w-full overflow-visible", className)}
     >
       <ellipse cx="50" cy="114" rx="26" ry="4.5" fill="#000" opacity="0.2" />
-      <g className="spider2d-bob">
+      <g className={mood === "anxious" ? "spider2d-wobble" : "spider2d-bob"}>
         {/* legs */}
         <rect x="36" y="86" width="11" height="20" rx="5.5" fill={SUIT_DARK} />
         <rect x="53" y="86" width="11" height="20" rx="5.5" fill={SUIT_DARK} />
@@ -89,6 +89,24 @@ export function Spider2D({
                 strokeWidth="2.5"
               />
             </g>
+          </>
+        )}
+        {mood === "anxious" && (
+          <>
+            <g fill="#fff" stroke={INK} strokeWidth="2.5">
+              <ellipse cx="34" cy="44" rx="12" ry="12" />
+              <ellipse cx="66" cy="44" rx="12" ry="12" />
+            </g>
+            <g fill={INK}>
+              <circle cx="31" cy="46" r="3" />
+              <circle cx="63" cy="46" r="3" />
+            </g>
+            <path
+              d="M80 18 C84 26 86 30 82 34 C78 34 76 28 80 18 Z"
+              fill="#7fd6ff"
+              stroke={INK}
+              strokeWidth="1"
+            />
           </>
         )}
         {mood === "happy" && (

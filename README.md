@@ -32,3 +32,10 @@ stays easy to click) makes him shoot a web and swing to the far side of the scre
 Browsers only allow sound after the first click, tap or key press on the page, so hover before that is silent; the speaker button then shows a "Click anywhere to enable sound" tip.
 The speaker button near the mascot
 mutes it and remembers the choice in `localStorage` (`hero-sound`). Reduced motion disables the swing and sound.
+
+## Webby's personality
+
+- **Sleeps hanging upside-down** from a web after 30 s idle (desktop, not with reduced motion). Any input wakes him with
+  an anxious face and a denial line ("No! I wasn't sleeping!"). The lines live in `src/content/quips.ts`.
+- **Spider-sense:** a fast pointer rushing toward him makes him flinch and dodge (visual only, he does not move away).
+- **Idle jokes:** every 50-90 s, while the visitor is active and no tour bubble is open, he cracks a short dev joke.

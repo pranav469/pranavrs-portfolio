@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useContactDialog } from "@/components/providers/contact-dialog";
+import { idleJokes, makePicker, wakeLines } from "@/content/quips";
 import { mascotName, tourSteps } from "@/content/tour";
 import { gsap } from "@/lib/gsap";
 import { whenPreloaderDone } from "@/lib/preloader";
@@ -21,6 +22,7 @@ const Spider3D = dynamic(() => import("./spider-3d"), { ssr: false });
 const DISMISSED_KEY = "hero-dismissed";
 const SLEEP_AFTER = 30_000;
 const HOLD_TO_PET = 650;
+const TINGLE_COOLDOWN = 8000;
 const DWELL_MS = 1800; // how long the pointer must rest on Webby before he reacts
 const DRAG_THRESHOLD = 4;
 const TOP_MARGIN = 72; // keep clear of the floating navbar
@@ -35,6 +37,11 @@ const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isSmall = () => window.innerWidth < 640;
 const foxSize = () => (isSmall() ? 100 : 124);
+
+/** Hanging asleep needs room and motion: desktop widths, no reduced motion. */
+function canHang() {
+  return !isSmall() && !reducedMotion();
+}
 
 /** 3D needs WebGL and a machine that can afford it; otherwise the flat SVG hero is used. */
 function canUse3D() {
@@ -135,7 +142,20 @@ export function Mascot() {
   const parked = useRef(false); // sitting at the far edge after a hover swing
   const dwell = useRef(0);
   const firstCue = useRef(true);
-  const pointerSpeed = useRef({ x: 0, y: 0, t: 0, v: 0 });
+  const pointerSpeed = useRef({ x: 0, y: 0, t: 0, v: 0, d: 0 });
+  const [quip, setQuip] = useState<{
+    id: number;
+    text: string;
+    live: boolean;
+  } | null>(null);
+  const [alertKey, setAlertKey] = useState(0);
+  const quipTimer = useRef(0);
+  const quipId = useRef(0);
+  const quipOpen = useRef(false);
+  const lastInput = useRef(0);
+  const lastTingle = useRef(0);
+  const wakePick = useRef(makePicker(wakeLines));
+  const jokePick = useRef(makePicker(idleJokes));
 
   useEffect(() => {
     control.current.canPlay = canPlay.current;
@@ -144,8 +164,44 @@ export function Mascot() {
   const setMood = useCallback((m: HeroMood) => {
     moodRef.current = m;
     control.current.mood = m;
+    control.current.hang = m === "sleep" && canHang();
     setMoodState(m);
   }, []);
+
+  /** Small speech bubble for jokes and the wake-up line. The tour and invite bubbles take priority. */
+  const say = useCallback((text: string, ms = 3200, live = false) => {
+    if (modeRef.current !== "idle") return;
+    window.clearTimeout(quipTimer.current);
+    quipOpen.current = true;
+    setQuip({ id: ++quipId.current, text, live });
+    quipTimer.current = window.setTimeout(() => {
+      quipOpen.current = false;
+      setQuip(null);
+    }, ms);
+  }, []);
+
+  /** Hanging asleep: a thread from the top of the screen down to his feet. */
+  const hangThread = useCallback(() => {
+    const s = foxSize();
+    web.current.show(
+      pos.current.x + s / 2,
+      -24,
+      pos.current.x + s / 2,
+      pos.current.y + s * 0.12,
+    );
+  }, []);
+
+  /** Woken up: scramble upright, blush with panic, deny everything. */
+  const wake = useCallback(() => {
+    web.current.hide();
+    window.clearTimeout(moodTimer.current);
+    setMood("anxious");
+    control.current.trick("land");
+    moodTimer.current = window.setTimeout(() => {
+      if (moodRef.current === "anxious") setMood("idle");
+    }, 2600);
+    say(wakePick.current(), 3000, true);
+  }, [say, setMood]);
 
   const flash = useCallback(
     (m: HeroMood, ms: number) => {
@@ -280,7 +336,8 @@ export function Mascot() {
       }, SLEEP_AFTER);
     };
     const onInput = () => {
-      if (moodRef.current === "sleep") setMood("idle");
+      lastInput.current = performance.now();
+      if (moodRef.current === "sleep") wake();
       arm();
     };
     arm();
@@ -293,7 +350,19 @@ export function Mascot() {
       window.removeEventListener("scroll", onInput);
       window.removeEventListener("keydown", onInput);
     };
-  }, [setMood]);
+  }, [setMood, wake]);
+
+  // Hang from a web while asleep; the thread follows resizes.
+  useEffect(() => {
+    if (mood !== "sleep" || !canHang()) return;
+    const api = web.current;
+    hangThread();
+    window.addEventListener("resize", hangThread);
+    return () => {
+      window.removeEventListener("resize", hangThread);
+      api.hide();
+    };
+  }, [mood, hangThread]);
 
   // Offer the tour a few seconds after the preloader, unless dismissed this session.
   useEffect(() => {
@@ -319,6 +388,7 @@ export function Mascot() {
       window.clearTimeout(moodTimer.current);
       window.clearTimeout(drag.current.hold);
       window.clearTimeout(dwell.current);
+      window.clearTimeout(quipTimer.current);
     },
     [],
   );
@@ -336,7 +406,7 @@ export function Mascot() {
       return;
     const now = performance.now();
     if (now - lastEscape.current < 6000) return;
-    if (moodRef.current === "sleep") setMood("idle");
+    if (moodRef.current === "sleep") wake();
     control.current.trick("shoot");
     if (reducedMotion()) return;
     // The first dwell is only a hint (arm flick), so nobody loses the guide on first contact.
@@ -390,10 +460,75 @@ export function Mascot() {
       m.x = e.clientX;
       m.y = e.clientY;
       m.t = e.timeStamp;
+
+      // Spider-sense: a fast pointer rushing toward him makes him flinch and dodge (visual only).
+      const s = foxSize();
+      const cx = pos.current.x + s / 2;
+      const cy = pos.current.y + s / 2;
+      const d = Math.hypot(e.clientX - cx, e.clientY - cy);
+      const closing = d < m.d - 6;
+      m.d = d;
+      const now = performance.now();
+      if (
+        m.v > 2.0 &&
+        closing &&
+        d > 70 &&
+        d < 240 &&
+        modeRef.current === "idle" &&
+        moodRef.current === "idle" &&
+        !busy.current &&
+        !drag.current.down &&
+        !isSmall() &&
+        !reducedMotion() &&
+        now - lastTingle.current > TINGLE_COOLDOWN
+      ) {
+        lastTingle.current = now;
+        // Away from the pointer, but never out toward a screen edge.
+        const nearRight = pos.current.x > window.innerWidth - s - 90;
+        const nearLeft = pos.current.x < 90;
+        control.current.dodge = nearRight
+          ? -1
+          : nearLeft
+            ? 1
+            : e.clientX >= cx
+              ? -1
+              : 1;
+        control.current.trick("tingle");
+        setAlertKey((k) => k + 1);
+        window.setTimeout(() => setAlertKey(0), 700);
+      }
     };
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => window.removeEventListener("pointermove", onMove);
   }, []);
+
+  // Now and then he cracks a dev joke, but only if someone is around to hear it.
+  useEffect(() => {
+    let timer = 0;
+    const loop = () => {
+      timer = window.setTimeout(
+        () => {
+          const active = performance.now() - lastInput.current < 20_000;
+          if (
+            active &&
+            !document.hidden &&
+            modeRef.current === "idle" &&
+            moodRef.current === "idle" &&
+            !busy.current &&
+            !drag.current.down &&
+            !quipOpen.current
+          ) {
+            say(jokePick.current(), 3600);
+            control.current.trick("hop");
+          }
+          loop();
+        },
+        50_000 + Math.random() * 40_000,
+      );
+    };
+    loop();
+    return () => window.clearTimeout(timer);
+  }, [say]);
 
   const cancelDwell = () => window.clearTimeout(dwell.current);
   /** Hover only counts after a short rest on Webby, and never when the pointer is just passing. */
@@ -540,7 +675,7 @@ export function Mascot() {
 
   const onClick = () => {
     if (suppressClick.current) return;
-    if (moodRef.current === "sleep") setMood("idle");
+    if (moodRef.current === "sleep") wake();
     if (mode === "tour") close();
     else start();
   };
@@ -556,6 +691,26 @@ export function Mascot() {
         ref={wrapper}
         className="invisible fixed top-0 left-0 z-[39] h-[100px] w-[100px] sm:h-[124px] sm:w-[124px]"
       >
+        {quip && mode === "idle" && (
+          <div
+            key={quip.id}
+            role={quip.live ? "status" : undefined}
+            aria-hidden={quip.live ? undefined : true}
+            className={`fox-bubble pointer-events-none absolute w-max max-w-[min(260px,calc(100vw-2rem))] rounded-2xl border border-rule bg-surface px-3.5 py-2 text-[13px] leading-snug font-medium shadow-[0_14px_36px_-12px_rgb(0_0_0/0.4)] ${
+              place.below ? "top-full mt-3" : "bottom-full mb-3"
+            } ${place.right ? "right-0" : "left-0"}`}
+          >
+            {quip.text}
+            <span
+              aria-hidden
+              className={`absolute h-3 w-3 rotate-45 border-surface bg-surface ${
+                place.below
+                  ? "-top-1.5 border-t border-l border-rule"
+                  : "-bottom-1.5 border-r border-b border-rule"
+              } ${place.right ? "right-[46px]" : "left-[46px]"}`}
+            />
+          </div>
+        )}
         {showBubble && (
           <div
             role="status"
@@ -664,7 +819,13 @@ export function Mascot() {
           }
           className="relative block h-full w-full cursor-grab touch-none rounded-2xl select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:cursor-grabbing"
         >
-          <div ref={sprite} data-flip="1" className="h-full w-full">
+          <div
+            ref={sprite}
+            data-flip="1"
+            className={`h-full w-full transition-transform duration-500 ${
+              !use3d && mood === "sleep" && canHang() ? "rotate-180" : ""
+            }`}
+          >
             {use3d ? (
               <div className="pointer-events-none absolute -inset-x-[45%] -top-[18%] -bottom-[4%]">
                 <Spider3D control={control} onError={() => setUse3d(false)} />
@@ -688,6 +849,14 @@ export function Mascot() {
                 z
               </text>
             </svg>
+          )}
+          {alertKey > 0 && (
+            <span
+              aria-hidden
+              className="fox-bubble pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 text-3xl leading-none font-black text-brand"
+            >
+              !
+            </span>
           )}
           {particles.map((p) => (
             <FoxParticle key={p.id} particle={p} onDone={dropParticle} />
