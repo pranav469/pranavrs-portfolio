@@ -11,6 +11,8 @@ import { scrollToHash } from "@/lib/scroll";
 import { FoxParticle, type Particle } from "./fox-particles";
 import { createSpiderControl, type SpiderControl } from "./spider-3d";
 import { Spider2D, type HeroMood } from "./spider-2d";
+import { installAudioUnlock, playThwip } from "@/lib/sfx";
+import { SoundToggle } from "./sound-toggle";
 import { createWebLineApi, WebLine, type WebLineApi } from "./web-line";
 
 // The 3D scene (three.js) is only downloaded when the mascot actually renders it.
@@ -127,6 +129,8 @@ export function Mascot() {
     land: () => control.current.trick("land"),
   });
   const web = useRef<WebLineApi>(createWebLineApi());
+  const escapeTok = useRef(-1);
+  const lastEscape = useRef(0);
 
   useEffect(() => {
     control.current.canPlay = canPlay.current;
@@ -198,7 +202,7 @@ export function Mascot() {
    * anchored above the path. Short ones are walks. Reduced motion jumps straight there.
    */
   const moveTo = useCallback(
-    (to: Pt, done?: () => void, ease = "power2.inOut") => {
+    (to: Pt, done?: () => void, ease = "power2.inOut", forceSwing = false) => {
       tween.current?.kill();
       const from = { ...pos.current };
       const dist = Math.hypot(to.x - from.x, to.y - from.y);
@@ -209,7 +213,7 @@ export function Mascot() {
         return;
       }
       faceTo(to.x - from.x);
-      const swing = dist > 350;
+      const swing = forceSwing || dist > 350;
       control.current.gait = swing ? "swing" : "walk";
       busy.current = true;
       const s = foxSize();
@@ -313,6 +317,59 @@ export function Mascot() {
     [],
   );
 
+  useEffect(() => installAudioUnlock(), []);
+
+  /** Hover: shoot a web to the nearest side edge, swing there, cling a moment, swing home. */
+  const webEscape = () => {
+    if (
+      modeRef.current !== "idle" ||
+      busy.current ||
+      drag.current.down ||
+      escapeTok.current === token.current ||
+      isSmall() ||
+      !window.matchMedia("(hover: hover)").matches
+    )
+      return;
+    const now = performance.now();
+    if (now - lastEscape.current < 6000) return;
+    lastEscape.current = now;
+    if (moodRef.current === "sleep") setMood("idle");
+    control.current.trick("shoot");
+    if (reducedMotion()) return;
+
+    const mine = ++token.current;
+    escapeTok.current = mine;
+    busy.current = true;
+    const s = foxSize();
+    const edgeL = 8;
+    const edgeR = window.innerWidth - s - 8;
+    // Nearest edge, unless he is already standing at it: then the far one, so there is a swing to see.
+    let x = pos.current.x + s / 2 < window.innerWidth / 2 ? edgeL : edgeR;
+    if (Math.abs(x - pos.current.x) < 160) x = x === edgeL ? edgeR : edgeL;
+    const edge = clampPt({ x, y: pos.current.y });
+    const alive = () => token.current === mine;
+
+    window.setTimeout(() => {
+      if (!alive()) return;
+      playThwip();
+      moveTo(
+        edge,
+        () => {
+          if (!alive()) return;
+          busy.current = true;
+          motion.current.land();
+          window.setTimeout(() => {
+            if (!alive()) return;
+            playThwip();
+            moveTo(homePt(), () => motion.current.land(), "power2.inOut", true);
+          }, 1400);
+        },
+        "power2.inOut",
+        true,
+      );
+    }, 350);
+  };
+
   const goHome = useCallback(() => {
     if (isSmall()) return;
     moveTo(homePt());
@@ -402,6 +459,7 @@ export function Mascot() {
     if (!d.active) {
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
       d.active = true;
+      token.current++; // cancels a pending web escape
       window.clearTimeout(d.hold);
       tween.current?.kill();
       busy.current = true;
@@ -456,6 +514,7 @@ export function Mascot() {
   return (
     <>
       <WebLine api={web} />
+      <SoundToggle />
       <div
         ref={wrapper}
         className="invisible fixed top-0 left-0 z-[39] h-[100px] w-[100px] sm:h-[124px] sm:w-[124px]"
@@ -555,6 +614,7 @@ export function Mascot() {
         <button
           type="button"
           onClick={onClick}
+          onPointerEnter={webEscape}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={endPointer}

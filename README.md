@@ -23,3 +23,10 @@ production domain, otherwise EmailJS answers 403. The template receives `from_na
 ## Deferred
 
 Spotlight case-study section.
+
+## Mascot hover and sound
+
+Hovering Webby (desktop, when idle) makes him shoot a web to a side edge, swing there and swing back,
+with a short synthesized "thwip" (Web Audio, no audio files). Browsers only allow sound after the first
+click, tap or key press on the page, so hover before that is silent. The speaker button near the mascot
+mutes it and remembers the choice in `localStorage` (`hero-sound`). Reduced motion disables the swing and sound.
