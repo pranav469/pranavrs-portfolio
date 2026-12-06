@@ -29,6 +29,6 @@ Spotlight case-study section.
 Resting the pointer on Webby for about 2 seconds (desktop, when idle; a quick pass or a click does nothing, so he
 stays easy to click) makes him shoot a web and swing to the far side of the screen, with a short synthesized
 "thwip" (Web Audio, no audio files). He stays there until the pointer rests on him again, then swings back.
-Browsers only allow sound after the first click, tap or key press on the page, so hover before that is silent.
+Browsers only allow sound after the first click, tap or key press on the page, so hover before that is silent; the speaker button then shows a "Click anywhere to enable sound" tip.
 The speaker button near the mascot
 mutes it and remembers the choice in `localStorage` (`hero-sound`). Reduced motion disables the swing and sound.

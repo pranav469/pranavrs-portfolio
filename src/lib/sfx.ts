@@ -22,13 +22,29 @@ export function setMuted(muted: boolean) {
   }
 }
 
+type Listener = () => void;
+const listeners = new Set<Listener>();
+let unlocked = false;
+let lockedHint = 0; // bumps each time a sound was wanted while audio was still locked
+const emit = () => listeners.forEach((l) => l());
+
+/** Subscribe to audio state changes (unlocked, or a sound was blocked). Returns an unsubscribe. */
+export function subscribeAudio(l: Listener) {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+}
+export const isAudioUnlocked = () => unlocked;
+export const lockedHintCount = () => lockedHint;
+
 /**
- * Browsers only allow sound after the visitor has interacted with the page, so the audio
- * context is created on the first click, tap or key press. Hover before that is silent.
+ * Browsers only allow sound after the visitor has clicked, tapped or pressed a key, so the audio
+ * context is created on the first such gesture. Hover before that is silent (and says so, see
+ * `lockedHintCount`). Install this as early as possible so no early click is missed.
  */
 export function installAudioUnlock() {
   if (unlockInstalled || typeof window === "undefined") return;
   unlockInstalled = true;
+  const events = ["pointerdown", "pointerup", "click", "keydown", "touchend"];
   const unlock = () => {
     const Ctor =
       window.AudioContext ??
@@ -36,17 +52,24 @@ export function installAudioUnlock() {
         .webkitAudioContext;
     if (!Ctor) return;
     ctx ??= new Ctor();
-    void ctx.resume();
-    window.removeEventListener("pointerdown", unlock);
-    window.removeEventListener("keydown", unlock);
+    void ctx.resume().then(() => {
+      if (ctx?.state !== "running") return;
+      unlocked = true;
+      events.forEach((e) => window.removeEventListener(e, unlock, true));
+      emit();
+    });
   };
-  window.addEventListener("pointerdown", unlock);
-  window.addEventListener("keydown", unlock);
+  events.forEach((e) => window.addEventListener(e, unlock, true));
 }
 
 /** A short "thwip": a filtered noise burst sweeping upward plus a quick rising blip. Quiet. */
 export function playThwip() {
-  if (!ctx || ctx.state !== "running" || isMuted() || reduced()) return;
+  if (isMuted() || reduced()) return;
+  if (!ctx || ctx.state !== "running") {
+    lockedHint++;
+    emit();
+    return;
+  }
   const t = ctx.currentTime;
   const master = ctx.createGain();
   master.gain.value = 0.12;

@@ -11,7 +11,7 @@ import { scrollToHash } from "@/lib/scroll";
 import { FoxParticle, type Particle } from "./fox-particles";
 import { createSpiderControl, type SpiderControl } from "./spider-3d";
 import { Spider2D, type HeroMood } from "./spider-2d";
-import { installAudioUnlock, playThwip } from "@/lib/sfx";
+import { playThwip } from "@/lib/sfx";
 import { SoundToggle } from "./sound-toggle";
 import { createWebLineApi, WebLine, type WebLineApi } from "./web-line";
 
@@ -322,8 +322,6 @@ export function Mascot() {
     },
     [],
   );
-
-  useEffect(() => installAudioUnlock(), []);
 
   /** Hover: shoot a web to the nearest side edge, swing there, cling a moment, swing home. */
   const webEscape = () => {
