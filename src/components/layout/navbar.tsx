@@ -2,6 +2,7 @@
 
 import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useContactDialog } from "@/components/providers/contact-dialog";
 import { profile } from "@/content/profile";
 import { scrollToHash } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ const LINKS = [
 ] as const;
 
 export function Navbar() {
+  const { open: openContact } = useContactDialog();
   const [active, setActive] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
@@ -151,13 +153,13 @@ export function Navbar() {
 
           <div className="flex items-center gap-1">
             <ThemeToggle />
-            <a
-              href="#contact"
-              onClick={go("#contact")}
+            <button
+              type="button"
+              onClick={openContact}
               className="rounded-full bg-brand px-4 py-2 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
             >
               Let&apos;s talk
-            </a>
+            </button>
             <button
               type="button"
               aria-label={open ? "Close menu" : "Open menu"}

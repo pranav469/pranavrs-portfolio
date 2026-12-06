@@ -3,6 +3,11 @@ export const profile = {
   role: "Flutter Developer — Mobile App Developer",
   location: "Trivandrum, Kerala",
   email: "pranavrs3332@gmail.com",
+  /** International digits only, e.g. "919745068404". Leave empty to hide the WhatsApp button. */
+  whatsapp: "",
+  timezone: "Asia/Kolkata",
+  /** Footer copyright year; update yearly (the build forbids reading the date at prerender). */
+  copyrightYear: 2026,
   siteUrl: "https://pranavrs.dev",
   availability: "Open to Flutter roles and freelance work",
   resume: "/resume/PranavRS_Resume.pdf",
