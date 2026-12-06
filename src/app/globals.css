@@ -292,3 +292,33 @@ html.has-cursor * {
 .pixel.is-walking .pixel-leg-r {
   animation: pixel-step-r 0.35s linear infinite;
 }
+
+/* Hero portrait: code rendering revealed right of the divider and inside the cursor lens */
+.hero-split {
+  --split: 50%;
+  --mx: -999px;
+  --my: -999px;
+  --r: 0px;
+}
+.hero-split .hero-split-code {
+  -webkit-mask-image:
+    linear-gradient(to right, transparent var(--split), #000 var(--split)),
+    radial-gradient(
+      circle var(--r) at var(--mx) var(--my),
+      #000 98%,
+      transparent 100%
+    );
+  -webkit-mask-composite: source-over;
+  mask-image:
+    linear-gradient(to right, transparent var(--split), #000 var(--split)),
+    radial-gradient(
+      circle var(--r) at var(--mx) var(--my),
+      #000 98%,
+      transparent 100%
+    );
+  mask-composite: add;
+}
+.hero-split > .hero-split-divider {
+  left: var(--split);
+  box-shadow: 0 0 12px var(--brand);
+}
