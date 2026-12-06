@@ -237,60 +237,38 @@ html.has-cursor * {
   cursor: none !important;
 }
 
-/* Pixel the mascot */
-@keyframes pixel-bob {
+/* Fox mascot */
+@keyframes fox-z {
   0%,
   100% {
-    transform: translateY(0);
+    opacity: 0.2;
+    transform: translateY(4px);
   }
   50% {
-    transform: translateY(-4px);
+    opacity: 1;
+    transform: translateY(-3px);
   }
 }
-@keyframes pixel-blink {
-  0%,
-  92%,
-  100% {
-    transform: scaleY(1);
-  }
-  96% {
-    transform: scaleY(0.1);
+@keyframes fox-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
   }
 }
-@keyframes pixel-step-l {
-  0%,
-  100% {
-    transform: translateY(0);
+.fox-z text {
+  animation: fox-z 2.4s ease-in-out infinite;
+}
+.fox-z text:last-child {
+  animation-delay: 0.6s;
+}
+.fox-bubble {
+  animation: fox-pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fox-z text,
+  .fox-bubble {
+    animation: none;
   }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-@keyframes pixel-step-r {
-  0%,
-  100% {
-    transform: translateY(-4px);
-  }
-  50% {
-    transform: translateY(0);
-  }
-}
-.pixel-bob {
-  animation: pixel-bob 3.2s ease-in-out infinite;
-}
-.pixel-eye {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pixel-blink 5s infinite;
-}
-.pixel-leg {
-  transform-box: fill-box;
-}
-.pixel.is-walking .pixel-leg-l {
-  animation: pixel-step-l 0.35s linear infinite;
-}
-.pixel.is-walking .pixel-leg-r {
-  animation: pixel-step-r 0.35s linear infinite;
 }
 
 /* Hero portrait: code rendering revealed right of the divider and inside the cursor lens */

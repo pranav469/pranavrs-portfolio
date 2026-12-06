@@ -4,7 +4,7 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ContactDialogProvider } from "@/components/providers/contact-dialog";
 import { Cursor } from "@/components/layout/cursor";
 import { Navbar } from "@/components/layout/navbar";
-import { Mascot } from "@/components/mascot/mascot";
+import { MascotLoader } from "@/components/mascot/mascot-loader";
 import { Preloader } from "@/components/layout/preloader";
 import { SmoothScroll } from "@/components/providers/smooth-scroll";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -92,7 +92,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Preloader />
               <Cursor />
               <Navbar />
-              <Mascot />
+              <MascotLoader />
               <SmoothScroll>{children}</SmoothScroll>
             </ContactDialogProvider>
           </TooltipProvider>
