@@ -118,6 +118,7 @@ export function Navbar() {
         >
           <a
             href="#top"
+            aria-label={`${profile.name}, back to top`}
             onClick={go("#top")}
             className="flex items-center gap-2 rounded-full py-1 pr-3 pl-1"
           >
@@ -156,7 +157,7 @@ export function Navbar() {
             <button
               type="button"
               onClick={openContact}
-              className="rounded-full bg-brand px-4 py-2 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
+              className="rounded-full bg-brand px-4 py-2 text-[14px] font-semibold text-on-brand transition-opacity hover:opacity-90"
             >
               Let&apos;s talk
             </button>

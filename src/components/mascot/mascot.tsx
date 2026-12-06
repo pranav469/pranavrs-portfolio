@@ -130,7 +130,7 @@ export function Mascot() {
                 <button
                   type="button"
                   onClick={start}
-                  className={`${btn} bg-brand text-white hover:opacity-90`}
+                  className={`${btn} bg-brand text-on-brand hover:opacity-90`}
                 >
                   Start tour
                 </button>
@@ -168,7 +168,7 @@ export function Mascot() {
                       close();
                       openContact();
                     }}
-                    className={`${btn} bg-brand text-white hover:opacity-90`}
+                    className={`${btn} bg-brand text-on-brand hover:opacity-90`}
                   >
                     Say hi
                   </button>

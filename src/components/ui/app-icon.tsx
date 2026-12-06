@@ -26,7 +26,10 @@ export function AppIcon({ title, accent, src, className }: AppIconProps) {
   return (
     <span
       aria-hidden
-      className={cn(box, "grid place-items-center font-semibold text-white")}
+      className={cn(
+        box,
+        "grid place-items-center font-semibold text-[#0b0d10]",
+      )}
       style={{ background: `linear-gradient(135deg, ${accent}, ${accent}aa)` }}
     >
       {title.charAt(0)}

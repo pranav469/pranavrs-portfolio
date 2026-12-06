@@ -25,7 +25,7 @@ export function Avatar({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "grid place-items-center rounded-full bg-brand text-[0.75em] font-semibold text-white",
+        "grid place-items-center rounded-full bg-brand text-[0.75em] font-semibold text-on-brand",
         className,
       )}
     >

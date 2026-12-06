@@ -13,6 +13,7 @@
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-rule: var(--rule);
+  --color-on-brand: var(--on-brand);
   --color-brand: var(--brand);
   --color-brand-soft: var(--brand-soft);
   --animate-marquee: marquee 40s linear infinite;
@@ -90,6 +91,7 @@
   --canvas: #f3f4f6;
   --surface: #ffffff;
   --rule: #e2e4e9;
+  --on-brand: #ffffff;
   --brand: #0175c2;
   --brand-soft: #0175c21f;
   --sidebar: oklch(0.985 0 0);
@@ -131,6 +133,7 @@
   --canvas: #0b0d10;
   --surface: #14171b;
   --rule: #ffffff1a;
+  --on-brand: #04141d;
   --brand: #13b9fd;
   --brand-soft: #13b9fd26;
   --sidebar: oklch(0.205 0 0);

@@ -41,7 +41,7 @@ export function Preloader() {
         })
         .from("[data-pre-line]", {
           yPercent: 110,
-          duration: 0.8,
+          duration: 0.6,
           stagger: 0.1,
           ease: "power4.out",
         })
@@ -49,7 +49,7 @@ export function Preloader() {
           state,
           {
             v: 100,
-            duration: 1.4,
+            duration: 0.9,
             ease: "power2.inOut",
             onUpdate: () => {
               if (counter.current) {
@@ -63,13 +63,13 @@ export function Preloader() {
         )
         .to(
           line.current,
-          { scaleX: 1, duration: 1.4, ease: "power2.inOut" },
+          { scaleX: 1, duration: 0.9, ease: "power2.inOut" },
           "<",
         )
         .to(
           el,
-          { yPercent: -100, duration: 0.9, ease: "power4.inOut" },
-          ">0.2",
+          { yPercent: -100, duration: 0.7, ease: "power4.inOut" },
+          ">0.1",
         );
 
       return () => {
