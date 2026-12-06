@@ -11,6 +11,16 @@ const Mascot = dynamic(() => import("./mascot").then((m) => m.Mascot), {
 /** Loads the mascot after the intro, so it stays off the critical path. */
 export function MascotLoader() {
   const [ready, setReady] = useState(false);
-  useEffect(() => whenPreloaderDone(() => setReady(true)), []);
+  useEffect(() => {
+    let timer = 0;
+    const stop = whenPreloaderDone(() => {
+      // Give the hero's first paint a moment so three.js never competes with it.
+      timer = window.setTimeout(() => setReady(true), 1200);
+    });
+    return () => {
+      stop();
+      window.clearTimeout(timer);
+    };
+  }, []);
   return ready ? <Mascot /> : null;
 }

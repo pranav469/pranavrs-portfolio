@@ -27,6 +27,7 @@ const reduced = () =>
 export function useFoxMotion(
   root: RefObject<HTMLElement | null>,
   canPlay: RefObject<() => boolean>,
+  enabled = true,
 ) {
   const api = useRef<FoxApi>({
     play: () => {},
@@ -37,7 +38,7 @@ export function useFoxMotion(
   useGSAP(
     () => {
       const el = root.current;
-      if (!el) return;
+      if (!el || !enabled) return;
       const q = <T extends Element = SVGElement>(sel: string) =>
         el.querySelector<T>(sel);
       const body = () => q(".fox-body");
@@ -315,7 +316,7 @@ export function useFoxMotion(
         };
       });
     },
-    { scope: root },
+    { scope: root, dependencies: [enabled] },
   );
 
   return api;

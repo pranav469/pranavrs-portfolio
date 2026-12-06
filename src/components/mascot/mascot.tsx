@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useContactDialog } from "@/components/providers/contact-dialog";
 import { mascotName, tourSteps } from "@/content/tour";
@@ -8,8 +9,12 @@ import { gsap } from "@/lib/gsap";
 import { whenPreloaderDone } from "@/lib/preloader";
 import { scrollToHash } from "@/lib/scroll";
 import { Fox, type FoxMood } from "./fox";
+import { createFoxControl, type FoxControl } from "./fox-3d";
 import { FoxParticle, type Particle } from "./fox-particles";
 import { useFoxMotion } from "./use-fox-motion";
+
+// The 3D scene (three.js) is only downloaded when the mascot actually renders it.
+const Fox3D = dynamic(() => import("./fox-3d"), { ssr: false });
 
 const DISMISSED_KEY = "fox-dismissed";
 const SLEEP_AFTER = 30_000;
@@ -26,7 +31,19 @@ const btn =
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isSmall = () => window.innerWidth < 640;
-const foxSize = () => (isSmall() ? 88 : 104);
+const foxSize = () => (isSmall() ? 100 : 124);
+
+/** 3D needs WebGL and a machine that can afford it; otherwise the flat SVG fox is used. */
+function canUse3D() {
+  try {
+    const c = document.createElement("canvas");
+    const ok = !!(c.getContext("webgl2") || c.getContext("webgl"));
+    const weak = (navigator.hardwareConcurrency ?? 4) <= 2;
+    return ok && !weak;
+  } catch {
+    return false;
+  }
+}
 
 /** Keeps the fox fully on screen and below the navbar. */
 function clampPt(p: Pt): Pt {
@@ -64,6 +81,8 @@ export function Mascot() {
   const [mood, setMoodState] = useState<FoxMood>("idle");
   const [place, setPlace] = useState({ right: true, below: false });
   const [particles, setParticles] = useState<Particle[]>([]);
+  const [use3d, setUse3d] = useState(canUse3D);
+  const control = useRef<FoxControl>(createFoxControl());
 
   const wrapper = useRef<HTMLDivElement>(null);
   const sprite = useRef<HTMLDivElement>(null);
@@ -97,10 +116,21 @@ export function Mascot() {
     () =>
       moodRef.current === "idle" && modeRef.current !== "tour" && !busy.current,
   );
-  const motion = useFoxMotion(sprite, canPlay);
+  const svgMotion = useFoxMotion(sprite, canPlay, !use3d);
+  const threeMotion = useRef({
+    play: (t: Parameters<FoxControl["trick"]>[0]) => control.current.trick(t),
+    jump: () => control.current.trick("jump"),
+    land: () => control.current.trick("land"),
+  });
+  const motion = (use3d ? threeMotion : svgMotion) as typeof svgMotion;
+
+  useEffect(() => {
+    control.current.canPlay = canPlay.current;
+  }, []);
 
   const setMood = useCallback((m: FoxMood) => {
     moodRef.current = m;
+    control.current.mood = m;
     setMoodState(m);
   }, []);
 
@@ -108,6 +138,7 @@ export function Mascot() {
     (m: FoxMood, ms: number) => {
       window.clearTimeout(moodTimer.current);
       setMood(m);
+      if (m === "happy" || m === "love") control.current.trick("hop");
       moodTimer.current = window.setTimeout(() => {
         if (moodRef.current === m) setMood("idle");
       }, ms);
@@ -147,12 +178,20 @@ export function Mascot() {
     if (wrapper.current) gsap.set(wrapper.current, { x: p.x, y: p.y });
   }, []);
 
-  const faceTo = useCallback((dx: number) => {
-    if (!sprite.current || Math.abs(dx) < 6) return;
-    const flip = dx >= 0 ? 1 : -1;
-    sprite.current.dataset.flip = String(flip);
-    gsap.to(sprite.current, { scaleX: flip, duration: 0.25 });
-  }, []);
+  const faceTo = useCallback(
+    (dx: number) => {
+      if (Math.abs(dx) < 6) return;
+      if (use3d) {
+        control.current.heading = dx >= 0 ? 1 : -1;
+        return;
+      }
+      if (!sprite.current) return;
+      const flip = dx >= 0 ? 1 : -1;
+      sprite.current.dataset.flip = String(flip);
+      gsap.to(sprite.current, { scaleX: flip, duration: 0.25 });
+    },
+    [use3d],
+  );
 
   /** Tweens the fox to `to`, then calls `done`. Jumps there under reduced motion. */
   const moveTo = useCallback(
@@ -167,6 +206,7 @@ export function Mascot() {
         return;
       }
       faceTo(to.x - from.x);
+      control.current.gait = dist > 700 ? "run" : "walk";
       busy.current = true;
       const o = { ...from };
       tween.current = gsap.to(o, {
@@ -177,13 +217,15 @@ export function Mascot() {
         onUpdate: () => setPos({ x: o.x, y: o.y }),
         onComplete: () => {
           busy.current = false;
+          control.current.gait = "idle";
+          if (use3d) control.current.heading = 0;
           setPos(to);
           refreshPlace();
           done?.();
         },
       });
     },
-    [faceTo, refreshPlace, setPos],
+    [faceTo, refreshPlace, setPos, use3d],
   );
 
   // Place the fox and keep it on screen across resizes.
@@ -343,6 +385,9 @@ export function Mascot() {
       window.clearTimeout(d.hold);
       tween.current?.kill();
       busy.current = true;
+      control.current.gait = "idle";
+      control.current.heading = 0;
+      control.current.held = true;
       setMood("happy");
     }
     const now = performance.now();
@@ -369,6 +414,7 @@ export function Mascot() {
         y: pos.current.y + 9 * d.vy,
       });
       busy.current = false;
+      control.current.held = false;
       flash("happy", 1600);
       moveTo(target, () => motion.current.land(), "power3.out");
     } else if (d.held) {
@@ -390,7 +436,7 @@ export function Mascot() {
   return (
     <div
       ref={wrapper}
-      className="invisible fixed top-0 left-0 z-[39] h-[88px] w-[88px] sm:h-[104px] sm:w-[104px]"
+      className="invisible fixed top-0 left-0 z-[39] h-[100px] w-[100px] sm:h-[124px] sm:w-[124px]"
     >
       {showBubble && (
         <div
@@ -499,8 +545,30 @@ export function Mascot() {
         className="relative block h-full w-full cursor-grab touch-none rounded-2xl select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:cursor-grabbing"
       >
         <div ref={sprite} data-flip="1" className="h-full w-full">
-          <Fox mood={mood} />
+          {use3d ? (
+            <div className="pointer-events-none absolute -inset-x-[45%] -top-[18%] -bottom-[4%]">
+              <Fox3D control={control} onError={() => setUse3d(false)} />
+            </div>
+          ) : (
+            <Fox mood={mood} />
+          )}
         </div>
+        {use3d && mood === "sleep" && (
+          <svg
+            aria-hidden
+            viewBox="0 0 40 40"
+            className="fox-z pointer-events-none absolute -top-3 right-0 h-10 w-10"
+            fill="var(--brand)"
+            fontWeight="700"
+          >
+            <text x="6" y="34" fontSize="18">
+              z
+            </text>
+            <text x="22" y="18" fontSize="13">
+              z
+            </text>
+          </svg>
+        )}
         {particles.map((p) => (
           <FoxParticle key={p.id} particle={p} onDone={dropParticle} />
         ))}
