@@ -1,10 +1,11 @@
 import { Reveal } from "@/components/motion/reveal";
 import { Hero } from "@/components/sections/hero";
+import { PhoneCarousel } from "@/components/sections/phone-carousel";
 import { Stats } from "@/components/sections/stats";
+import { Work } from "@/components/sections/work";
 
-// Sections after Stats are placeholders until their phase (3–6).
+// Sections after Work are placeholders until their phase (4–6).
 const SECTIONS = [
-  { id: "work", title: "Work" },
   { id: "apps", title: "Apps" },
   { id: "experience", title: "Experience" },
   { id: "stack", title: "Stack" },
@@ -16,6 +17,8 @@ export default function Home() {
     <main id="main">
       <Hero />
       <Stats />
+      <PhoneCarousel />
+      <Work />
       {SECTIONS.map((s, i) => (
         <section
           key={s.id}
@@ -24,7 +27,7 @@ export default function Home() {
         >
           <Reveal>
             <span className="text-sm font-medium text-ink-2 tabular-nums">
-              0{i + 1}
+              0{i + 2}
             </span>
             <h2 className="text-6xl font-semibold tracking-[-0.04em]">
               {s.title}

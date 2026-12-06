@@ -2,6 +2,9 @@ export type Project = {
   slug: string;
   title: string;
   year: number;
+  category: string;
+  /** Brand colour used for placeholder screens until screenshots exist. */
+  accent: string;
   tagline: string;
   bullets: string[];
   tech: string[];
@@ -16,6 +19,8 @@ export const projects: Project[] = [
     slug: "qurocare",
     title: "Qurocare — Patient Healthcare App",
     year: 2026,
+    category: "Healthcare · Patient app",
+    accent: "#13b9fd",
     tagline: "Nearest available doctor, booked in the next open slot.",
     bullets: [
       "Booking management: view, reschedule and cancel appointments.",
@@ -30,6 +35,8 @@ export const projects: Project[] = [
     slug: "qos",
     title: "QOS — Medical Provider App",
     year: 2026,
+    category: "Healthcare · Provider app",
+    accent: "#7c5cff",
     tagline: "Run a practice and reach new patients.",
     bullets: [
       "Schedule management and visit status updates from start to finish.",
@@ -43,6 +50,8 @@ export const projects: Project[] = [
     slug: "manpower-souq",
     title: "Manpower Souq — Job Portal",
     year: 2026,
+    category: "Recruitment · Job portal",
+    accent: "#f59e0b",
     tagline: "Employers and job seekers, connected over GraphQL.",
     bullets: [
       "AI-based candidate scoring, job posting, applications and recruitment workflows.",
@@ -57,6 +66,8 @@ export const projects: Project[] = [
     slug: "rms-calling",
     title: "RMS Calling Application",
     year: 2026,
+    category: "Recruitment · Call management",
+    accent: "#10b981",
     tagline: "Call management for recruiters.",
     bullets: [
       "Native Android incoming/outgoing call detection with the Telephony API.",
