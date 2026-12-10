@@ -5,6 +5,7 @@ import { AppStoreLink } from "@/components/ui/app-store-link";
 import { PlayStoreLink } from "@/components/ui/play-store-link";
 import { PhoneFrame } from "@/components/ui/phone-frame";
 import { projects, type Project } from "@/content/projects";
+import { cn } from "@/lib/utils";
 import { SectionHeader } from "./section-header";
 
 function CaseStudy({ project, index }: { project: Project; index: number }) {
@@ -13,6 +14,7 @@ function CaseStudy({ project, index }: { project: Project; index: number }) {
     ? project.images.slice(0, 2)
     : [undefined, undefined];
   const shortTitle = project.title.split(" — ")[0];
+  const multiFlow = (project.flows?.length ?? 0) > 1;
   const isStatic = (src?: string) =>
     !!src && !!project.staticImages?.includes(src);
 
@@ -95,9 +97,23 @@ function CaseStudy({ project, index }: { project: Project; index: number }) {
             alt={`${shortTitle} screen`}
             title={shortTitle}
             accent={project.accent}
-            className={i === 1 ? "mt-12 hidden sm:block" : undefined}
+            className={
+              multiFlow ? cn("hidden sm:block", i === 1 && "mt-12") : undefined
+            }
           />
         ))}
+        {/* Phones have room for one device: it plays every flow in order. */}
+        {multiFlow && (
+          <PhoneFrame
+            slides={project.flows!.flat()}
+            panSlides={project.panImages}
+            slideOverlays={project.slideOverlays}
+            alt={`${shortTitle} screen`}
+            title={shortTitle}
+            accent={project.accent}
+            className="sm:hidden"
+          />
+        )}
         {(project.flows ? [] : shots).map((src, i) => (
           <PhoneFrame
             key={src ?? i}

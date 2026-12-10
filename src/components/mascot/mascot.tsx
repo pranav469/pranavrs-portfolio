@@ -44,7 +44,7 @@ const btn =
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isSmall = () => window.innerWidth < 640;
-const foxSize = () => (isSmall() ? 100 : 124);
+const foxSize = () => (isSmall() ? 72 : 124);
 
 /** Hanging asleep needs room and motion: desktop widths, no reduced motion. */
 function canHang() {
@@ -795,7 +795,7 @@ export function Mascot() {
       <SoundToggle />
       <div
         ref={wrapper}
-        className="invisible fixed top-0 left-0 z-[39] h-[100px] w-[100px] sm:h-[124px] sm:w-[124px]"
+        className="invisible fixed top-0 left-0 z-[39] h-[72px] w-[72px] sm:h-[124px] sm:w-[124px]"
       >
         {quip && mode === "idle" && (
           <div
@@ -813,7 +813,7 @@ export function Mascot() {
                 place.below
                   ? "-top-1.5 border-t border-l border-rule"
                   : "-bottom-1.5 border-r border-b border-rule"
-              } ${place.right ? "right-[46px]" : "left-[46px]"}`}
+              } ${place.right ? "right-[28px] sm:right-[46px]" : "left-[28px] sm:left-[46px]"}`}
             />
           </div>
         )}
@@ -904,7 +904,7 @@ export function Mascot() {
                 place.below
                   ? "-top-1.5 border-t border-l border-rule"
                   : "-bottom-1.5 border-r border-b border-rule"
-              } ${place.right ? "right-[46px]" : "left-[46px]"}`}
+              } ${place.right ? "right-[28px] sm:right-[46px]" : "left-[28px] sm:left-[46px]"}`}
             />
           </div>
         )}
