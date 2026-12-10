@@ -63,7 +63,7 @@ export default function OpenGraphImage() {
       </div>
 
       <div style={{ display: "flex", fontSize: 30, color: "#9ba39e" }}>
-        Cross-platform apps for patients, recruiters and 500+ real users.
+        Cross-platform apps for patients, recruiters and 2000+ real users.
       </div>
     </div>,
     size,

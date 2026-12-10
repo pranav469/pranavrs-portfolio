@@ -69,7 +69,7 @@ export function Hero() {
               download
               className="inline-flex items-center gap-2 rounded-full border border-rule bg-surface px-6 py-3 text-[15px] font-semibold transition-colors hover:border-ink"
             >
-              Résumé
+              Resume
               <Download className="h-4 w-4" />
             </a>
           </Reveal>

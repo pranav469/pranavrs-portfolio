@@ -8,12 +8,14 @@ export function Stats() {
       aria-label="Highlights"
       className="mx-auto w-full max-w-[1400px] px-6 py-24 sm:px-10"
     >
-      <p className="max-w-md text-lg text-ink-2">{profile.hero.intro}</p>
+      <p className="mx-auto max-w-md text-center text-lg text-ink-2">
+        {profile.hero.intro}
+      </p>
       <Reveal className="mt-12 grid grid-cols-2 gap-y-12 border-t border-rule pt-12 lg:grid-cols-4">
         {profile.stats.map((s) => (
           <div
             key={s.label}
-            className="lg:border-l lg:border-rule lg:pl-8 lg:first:border-l-0 lg:first:pl-0"
+            className="text-center lg:border-l lg:border-rule lg:first:border-l-0"
           >
             <Counter
               to={s.to}
