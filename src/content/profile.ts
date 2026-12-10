@@ -8,7 +8,7 @@ export const profile = {
   timezone: "Asia/Kolkata",
   /** Footer copyright year; update yearly (the build forbids reading the date at prerender). */
   copyrightYear: 2026,
-  siteUrl: "https://pranavrs.dev",
+  siteUrl: "https://pranavrs.netlify.app",
   availability: "Open to Flutter roles and freelance work",
   resume: "/resume/PranavRS_Resume.pdf",
   /** Set to "/images/profile.jpg" once the photo is added to public/images. */
