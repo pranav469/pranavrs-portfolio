@@ -67,77 +67,42 @@ export function HeroPortrait({ className }: { className?: string }) {
     };
   }, []);
 
-  // Drive --split / --mx / --my / --r from the pointer.
+  // Hover: a divider follows the cursor, code grains fill the right side; leaving undoes it.
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    const fine = window.matchMedia("(pointer: fine)").matches;
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const s = {
-      split: 50,
-      ts: 50,
-      x: -999,
-      y: -999,
-      tx: -999,
-      ty: -999,
-      r: 0,
-      tr: 0,
-    };
+    const s = { split: 50, ts: 50, on: 0, ton: 0 };
     let raf = 0;
-    let visible = true;
-
-    const tick = (now: number) => {
-      if (!fine && !reduce) s.ts = 50 + 22 * Math.sin(now / 1800);
-      const k = reduce ? 1 : 0.12;
-      s.split += (s.ts - s.split) * k;
-      s.x += (s.tx - s.x) * (reduce ? 1 : 0.2);
-      s.y += (s.ty - s.y) * (reduce ? 1 : 0.2);
-      s.r += (s.tr - s.r) * k;
+    const tick = () => {
+      s.split += (s.ts - s.split) * 0.2;
+      s.on += (s.ton - s.on) * 0.15;
       el.style.setProperty("--split", `${s.split}%`);
-      el.style.setProperty("--mx", `${s.x}px`);
-      el.style.setProperty("--my", `${s.y}px`);
-      el.style.setProperty("--r", `${s.r}px`);
-      if (visible && !reduce) raf = requestAnimationFrame(tick);
+      el.style.setProperty("--on", `${s.on}`);
+      const moving =
+        Math.abs(s.ts - s.split) > 0.05 || Math.abs(s.ton - s.on) > 0.01;
+      raf = moving ? requestAnimationFrame(tick) : 0;
     };
-
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
     const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
       const box = el.getBoundingClientRect();
-      const inside =
-        e.clientX > box.left &&
-        e.clientX < box.right &&
-        e.clientY > box.top &&
-        e.clientY < box.bottom;
-      s.ts = 15 + ((e.clientX - box.left) / box.width) * 70;
-      s.tx = e.clientX - box.left;
-      s.ty = e.clientY - box.top;
-      s.tr = inside ? 0.16 * box.width : 0;
-      if (reduce) tick(0);
+      const x = ((e.clientX - box.left) / box.width) * 100;
+      if (s.ton === 0) s.split = x;
+      s.ts = x;
+      s.ton = 1;
+      kick();
     };
     const onLeave = () => {
-      s.ts = 50;
-      s.tr = 0;
-      if (reduce) tick(0);
+      s.ton = 0;
+      kick();
     };
-
-    const io = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible && !reduce) {
-        cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(tick);
-      }
-    });
-    io.observe(el);
-    if (fine) {
-      window.addEventListener("pointermove", onMove, { passive: true });
-      el.addEventListener("pointerleave", onLeave);
-    }
-    raf = requestAnimationFrame(tick);
+    el.addEventListener("pointermove", onMove, { passive: true });
+    el.addEventListener("pointerleave", onLeave);
     return () => {
       cancelAnimationFrame(raf);
-      io.disconnect();
-      window.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerleave", onLeave);
     };
   }, []);

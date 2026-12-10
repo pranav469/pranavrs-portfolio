@@ -45,7 +45,7 @@ export function Contact() {
               className="inline-flex items-center gap-2 rounded-full border border-rule bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-ink"
             >
               <Download className="h-4 w-4" />
-              Résumé
+              Resume
             </a>
           </div>
         </Reveal>

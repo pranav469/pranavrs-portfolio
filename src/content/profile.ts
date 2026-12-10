@@ -20,7 +20,7 @@ export const profile = {
     headline: [
       "Flutter apps for",
       "patients, recruiters",
-      "and 500+ real users.",
+      "and 2000+ real users.",
     ],
     sub: "I build cross-platform apps with Bloc, GraphQL and Firebase, wire up native Android code and payment SDKs, and take them all the way to the Play Store and App Store.",
     label: "<Flutter />",
@@ -31,7 +31,7 @@ export const profile = {
   stats: [
     { to: 2, suffix: "+", decimals: 0, label: "Years shipping apps" },
     { to: 5, suffix: "+", decimals: 0, label: "Apps delivered" },
-    { to: 500, suffix: "+", decimals: 0, label: "Downloads on Qurocare" },
-    { to: 5, suffix: "", decimals: 1, label: "Store rating" },
+    { to: 2000, suffix: "+", decimals: 0, label: "Downloads" },
+    { to: 4.5, suffix: "", decimals: 1, label: "Star rating" },
   ],
 } as const;

@@ -36,7 +36,14 @@ function Timeline() {
               </div>
               <div>
                 <h3 className="text-[clamp(24px,2.8vw,40px)] leading-[1.05] font-semibold tracking-[-0.04em]">
-                  {job.company}
+                  <a
+                    href={job.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="transition-colors hover:text-brand"
+                  >
+                    {job.company}
+                  </a>
                 </h3>
                 <p className="mt-2 text-lg text-ink-2">{job.role}</p>
                 <ul className="mt-6 space-y-3">
@@ -74,7 +81,7 @@ function Toolbox() {
           download
           className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-[15px] font-semibold text-canvas transition-transform duration-300 hover:-translate-y-0.5"
         >
-          Download résumé
+          Download resume
           <Download className="h-4 w-4" />
         </a>
       </Reveal>

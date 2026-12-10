@@ -1,29 +1,11 @@
-import { ArrowUpRight, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { Reveal } from "@/components/motion/reveal";
 import { Badge } from "@/components/ui/badge";
+import { AppStoreLink } from "@/components/ui/app-store-link";
+import { PlayStoreLink } from "@/components/ui/play-store-link";
 import { PhoneFrame } from "@/components/ui/phone-frame";
 import { projects, type Project } from "@/content/projects";
 import { SectionHeader } from "./section-header";
-
-function StoreLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-surface px-4 py-2 text-sm font-semibold transition-colors hover:border-ink"
-    >
-      {children}
-      <ArrowUpRight className="h-4 w-4" />
-    </a>
-  );
-}
 
 function CaseStudy({ project, index }: { project: Project; index: number }) {
   const flip = index % 2 === 1;
@@ -31,6 +13,8 @@ function CaseStudy({ project, index }: { project: Project; index: number }) {
     ? project.images.slice(0, 2)
     : [undefined, undefined];
   const shortTitle = project.title.split(" — ")[0];
+  const isStatic = (src?: string) =>
+    !!src && !!project.staticImages?.includes(src);
 
   return (
     <article className="grid items-center gap-12 border-t border-rule py-16 sm:py-24 lg:grid-cols-2 lg:gap-20">
@@ -89,10 +73,10 @@ function CaseStudy({ project, index }: { project: Project; index: number }) {
         {(project.links?.playStore || project.links?.appStore) && (
           <div className="mt-8 flex flex-wrap gap-3">
             {project.links.playStore && (
-              <StoreLink href={project.links.playStore}>Google Play</StoreLink>
+              <PlayStoreLink href={project.links.playStore} name={shortTitle} />
             )}
             {project.links.appStore && (
-              <StoreLink href={project.links.appStore}>App Store</StoreLink>
+              <AppStoreLink href={project.links.appStore} name={shortTitle} />
             )}
           </div>
         )}
@@ -102,7 +86,19 @@ function CaseStudy({ project, index }: { project: Project; index: number }) {
         delay={0.15}
         className={`relative flex justify-center gap-6 rounded-[2rem] bg-brand-soft/40 px-6 py-12 sm:gap-8 ${flip ? "lg:order-1" : ""}`}
       >
-        {shots.map((src, i) => (
+        {project.flows?.map((slides, i) => (
+          <PhoneFrame
+            key={slides[0]}
+            slides={slides}
+            panSlides={project.panImages}
+            slideOverlays={project.slideOverlays}
+            alt={`${shortTitle} screen`}
+            title={shortTitle}
+            accent={project.accent}
+            className={i === 1 ? "mt-12 hidden sm:block" : undefined}
+          />
+        ))}
+        {(project.flows ? [] : shots).map((src, i) => (
           <PhoneFrame
             key={src ?? i}
             src={src}
@@ -110,6 +106,9 @@ function CaseStudy({ project, index }: { project: Project; index: number }) {
             title={shortTitle}
             accent={project.accent}
             variant={index + i * 2}
+            scroll={!isStatic(src)}
+            fixedFooter={src && !isStatic(src) ? project.footer : undefined}
+            fixedHeader={src && !isStatic(src) ? project.header : undefined}
             className={i === 1 ? "mt-12 hidden sm:block" : undefined}
           />
         ))}

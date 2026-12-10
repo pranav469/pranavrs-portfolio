@@ -19,7 +19,7 @@ export const idleJokes = [
   "Why did the Flutter dev swing? To reach the next build.",
   "My favourite widget? The Spider... man, I mean Stack.",
   "Is it a bug? Or a feature with legs?",
-  "Pssst. The résumé is just a click away.",
+  "Pssst. The resume is just a click away.",
 ];
 
 export const ahhLines = [

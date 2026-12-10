@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { PhoneSlides } from "@/components/ui/phone-slides";
+import type { SlideOverlay } from "@/content/projects";
 import { cn } from "@/lib/utils";
 
 type PhoneFrameProps = {
@@ -10,6 +12,18 @@ type PhoneFrameProps = {
   /** Varies the placeholder layout and speed. */
   variant?: number;
   className?: string;
+  /** Keeps the bottom `height` px of a `width` px wide screenshot (e.g. a tab bar) fixed while the rest scrolls. */
+  fixedFooter?: { width: number; height: number };
+  /** Same for the top `height` px (status bar: time, island, battery). */
+  fixedHeader?: { width: number; height: number };
+  /** Set false for a screenshot that already fits the screen and should stay still. */
+  scroll?: boolean;
+  /** Screens shown one after another in the same device, cross-fading in order. Replaces `src`. */
+  slides?: string[];
+  /** Slides taller than the screen: they hold longer and scroll. */
+  panSlides?: string[];
+  /** Layers pinned to the bottom of the screen while the slide they are keyed by is shown. */
+  slideOverlays?: Record<string, SlideOverlay>;
 };
 
 function MockScreen({
@@ -66,6 +80,12 @@ export function PhoneFrame({
   accent,
   variant = 0,
   className,
+  fixedFooter,
+  fixedHeader,
+  scroll = true,
+  slides,
+  panSlides,
+  slideOverlays,
 }: PhoneFrameProps) {
   return (
     <div
@@ -75,17 +95,58 @@ export function PhoneFrame({
       )}
     >
       <div className="relative aspect-[9/19.5] overflow-hidden rounded-[1.9rem] bg-[#eef0f4]">
-        {src ? (
+        {slides?.length ? (
+          <PhoneSlides
+            slides={slides}
+            pan={panSlides}
+            overlays={slideOverlays}
+            alt={alt}
+          />
+        ) : src ? (
           <Image
             src={src}
             alt={alt}
             fill
             sizes="220px"
-            className="animate-img-pan object-cover"
+            className={cn("object-cover", scroll && "animate-img-pan")}
           />
         ) : (
           <div role="img" aria-label={`${alt} (preview)`} className="h-full">
             <MockScreen title={title} accent={accent} variant={variant} />
+          </div>
+        )}
+        {src && fixedFooter && (
+          <div
+            aria-hidden
+            className="absolute inset-x-0 bottom-0 overflow-hidden"
+            style={{
+              aspectRatio: `${fixedFooter.width} / ${fixedFooter.height}`,
+            }}
+          >
+            <Image
+              src={src}
+              alt=""
+              fill
+              sizes="220px"
+              className="object-cover object-bottom"
+            />
+          </div>
+        )}
+        {src && fixedHeader && (
+          <div
+            aria-hidden
+            className="absolute inset-x-0 top-0 overflow-hidden"
+            style={{
+              aspectRatio: `${fixedHeader.width} / ${fixedHeader.height}`,
+            }}
+          >
+            <Image
+              src={src}
+              alt=""
+              fill
+              sizes="220px"
+              className="object-cover object-top"
+            />
           </div>
         )}
         <span

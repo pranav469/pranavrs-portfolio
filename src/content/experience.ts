@@ -1,5 +1,6 @@
 export type Experience = {
   company: string;
+  url: string;
   role: string;
   period: string;
   bullets: string[];
@@ -8,6 +9,7 @@ export type Experience = {
 export const experience: Experience[] = [
   {
     company: "4Labs",
+    url: "https://www.4labsinc.com/",
     role: "Flutter Developer",
     period: "Sep 2025 – Present",
     bullets: [
@@ -20,6 +22,7 @@ export const experience: Experience[] = [
   },
   {
     company: "DataValley Web Service",
+    url: "https://www.linkedin.com/company/datavalley-web-services/home/",
     role: "Flutter Developer",
     period: "Aug 2024 – Sep 2025",
     bullets: [
