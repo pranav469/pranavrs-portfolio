@@ -6,6 +6,7 @@ import { Cursor } from "@/components/layout/cursor";
 import { Navbar } from "@/components/layout/navbar";
 import { MascotLoader } from "@/components/mascot/mascot-loader";
 import { Preloader } from "@/components/layout/preloader";
+import { VisitNotifier } from "@/components/layout/visit-notifier";
 import { SmoothScroll } from "@/components/providers/smooth-scroll";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { profile } from "@/content/profile";
@@ -90,6 +91,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <TooltipProvider>
             <ContactDialogProvider>
               <Preloader />
+              <VisitNotifier />
               <Cursor />
               <Navbar />
               <MascotLoader />
