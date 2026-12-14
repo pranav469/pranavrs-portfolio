@@ -1,11 +1,17 @@
 import { headers } from "next/headers";
 
-type Geo = { city?: string; region?: string; country?: string };
+type Geo = {
+  city?: string;
+  region?: string;
+  country?: string;
+  timezone?: string;
+};
 
 /**
  * Returns the visitor's coarse, IP-based location as Netlify's CDN resolved it. Netlify attaches
  * `x-nf-geo` (base64 JSON) to every request, so no third-party lookup and no browser permission
- * is involved. Only city, region and country leave this route: never the IP or coordinates.
+ * is involved. Only city, region, country and the IP's timezone leave this route: never the IP or
+ * coordinates.
  * Off Netlify (local dev) the header is missing and the route returns `{}`.
  */
 export async function GET() {
@@ -19,6 +25,7 @@ export async function GET() {
       geo.city = data.city || undefined;
       geo.region = data.subdivision?.name || undefined;
       geo.country = data.country?.name || data.country?.code || undefined;
+      geo.timezone = data.timezone || undefined;
     } catch {
       // Malformed header: fall through to the country-only header below.
     }
